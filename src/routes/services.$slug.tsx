@@ -1,0 +1,99 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { SiteLayout, PageHeader } from "@/components/site/SiteLayout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { SERVICES, PROJECTS } from "@/lib/site-data";
+
+export const Route = createFileRoute("/services/$slug")({
+  loader: ({ params }) => {
+    const service = SERVICES.find((s) => s.slug === params.slug);
+    if (!service) throw notFound();
+    return { service };
+  },
+  head: ({ loaderData }) => ({
+    meta: loaderData
+      ? [
+          { title: `${loaderData.service.title} — MPU` },
+          { name: "description", content: loaderData.service.short },
+          { property: "og:title", content: `${loaderData.service.title} — MPU` },
+          { property: "og:description", content: loaderData.service.short },
+        ]
+      : [],
+  }),
+  notFoundComponent: () => (
+    <SiteLayout>
+      <div className="container-page py-24 text-center">
+        <h1 className="text-2xl font-bold">Layanan tidak ditemukan</h1>
+        <Button asChild className="mt-6"><Link to="/services">Kembali ke Layanan</Link></Button>
+      </div>
+    </SiteLayout>
+  ),
+  component: ServiceDetail,
+});
+
+function ServiceDetail() {
+  const { service } = Route.useLoaderData();
+  const related = PROJECTS.slice(0, 3);
+  return (
+    <SiteLayout>
+      <PageHeader eyebrow="Layanan" title={service.title} description={service.short} />
+      <section className="section-y">
+        <div className="container-page grid gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <p className="text-lg leading-relaxed text-muted-foreground">{service.description}</p>
+            <h3 className="mt-10 text-xl font-bold">Kapabilitas Utama</h3>
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+              {service.capabilities.map((c) => (
+                <li key={c} className="flex items-start gap-2.5 rounded-md border border-border/60 bg-surface p-4">
+                  <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-accent" />
+                  <span className="font-medium">{c}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <aside className="lg:col-span-4">
+            <Card className="bg-primary text-primary-foreground border-0">
+              <CardContent className="p-7">
+                <h3 className="text-lg font-bold">Tertarik dengan layanan ini?</h3>
+                <p className="mt-2 text-sm opacity-85">Tim engineering kami siap mendiskusikan kebutuhan proyek Anda.</p>
+                <Button asChild className="mt-5 w-full bg-accent text-accent-foreground hover:bg-accent/90">
+                  <Link to="/contact">Hubungi Tim</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          </aside>
+        </div>
+      </section>
+
+      <section className="section-y bg-surface">
+        <div className="container-page">
+          <div className="flex items-end justify-between">
+            <h2 className="text-2xl font-bold md:text-3xl">Proyek Terkait</h2>
+            <Link to="/projects" className="text-sm font-semibold text-primary hover:text-accent">Lihat semua →</Link>
+          </div>
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
+            {related.map((p) => (
+              <Link key={p.slug} to="/projects/$slug" params={{ slug: p.slug }} className="group">
+                <Card className="h-full overflow-hidden border-border/60">
+                  <div className="aspect-[4/3] overflow-hidden">
+                    <img src={p.image} alt={p.name} width={1280} height={800} loading="lazy" className="size-full object-cover transition group-hover:scale-105" />
+                  </div>
+                  <CardContent className="p-5">
+                    <Badge variant="outline" className="border-accent text-accent">{p.category}</Badge>
+                    <h3 className="mt-3 font-bold leading-snug group-hover:text-accent">{p.name}</h3>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="container-page pb-16">
+        <Button asChild variant="ghost"><Link to="/services"><ArrowLeft className="mr-2 size-4" /> Semua Layanan</Link></Button>
+      </div>
+    </SiteLayout>
+  );
+}
