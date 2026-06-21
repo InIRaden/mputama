@@ -45,7 +45,7 @@ function ServiceDetail() {
             <p className="text-lg leading-relaxed text-muted-foreground">{service.description}</p>
             <h3 className="mt-10 text-xl font-bold">Kapabilitas Utama</h3>
             <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-              {service.capabilities.map((c) => (
+              {service.capabilities.map((c: string) => (
                 <li key={c} className="flex items-start gap-2.5 rounded-md border border-border/60 bg-surface p-4">
                   <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-accent" />
                   <span className="font-medium">{c}</span>
