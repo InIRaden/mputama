@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2, Search as SearchIcon, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { logActivity, slugify, uploadMedia } from "@/lib/admin-api";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { RichTextEditor } from "./RichTextEditor";
+
+const db = supabase as unknown as SupabaseClient;
 
 export type FieldType =
   | "text"
@@ -129,11 +132,11 @@ export function ResourceManager({
   const save = useMutation({
     mutationFn: async (payload: Record<string, unknown>) => {
       if (editing) {
-        const { error } = await supabase.from(table).update(payload).eq("id", editing["id"] as string);
+        const { error } = await db.from(table).update(payload).eq("id", editing["id"] as string);
         if (error) throw error;
         await logActivity("update", table, editing["id"] as string, title);
       } else {
-        const { data, error } = await supabase.from(table).insert(payload).select("id").single();
+        const { data, error } = await db.from(table).insert(payload).select("id").single();
         if (error) throw error;
         await logActivity("create", table, data?.id as string, title);
       }
@@ -150,7 +153,7 @@ export function ResourceManager({
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from(table).delete().eq("id", id);
+      const { error } = await db.from(table).delete().eq("id", id);
       if (error) throw error;
       await logActivity("delete", table, id, title);
     },
