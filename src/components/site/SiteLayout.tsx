@@ -25,9 +25,13 @@ export function PageHeader({
     <section className="bg-brand-gradient text-primary-foreground">
       <div className="container-page py-16 md:py-24">
         <span className="eyebrow text-accent">{eyebrow}</span>
-        <h1 className="mt-4 text-3xl font-bold leading-tight md:text-5xl lg:text-6xl max-w-4xl">{title}</h1>
+        <h1 className="mt-4 text-3xl font-bold leading-tight md:text-5xl lg:text-6xl max-w-4xl">
+          {title}
+        </h1>
         {description && (
-          <p className="mt-5 max-w-2xl text-base leading-relaxed opacity-85 md:text-lg">{description}</p>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed opacity-85 md:text-lg">
+            {description}
+          </p>
         )}
       </div>
     </section>

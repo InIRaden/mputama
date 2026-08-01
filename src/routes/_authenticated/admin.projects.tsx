@@ -20,11 +20,16 @@ function Page() {
       fields={[
         { name: "name", label: "Nama Proyek", type: "text", required: true },
         { name: "slug", label: "Slug", type: "text", fromTitle: "name" },
-        { name: "category", label: "Kategori", type: "select", options: [
-          { value: "Construction", label: "Construction" },
-          { value: "Infrastructure", label: "Infrastructure" },
-          { value: "EPC", label: "EPC" },
-        ] },
+        {
+          name: "category",
+          label: "Kategori",
+          type: "select",
+          options: [
+            { value: "Construction", label: "Construction" },
+            { value: "Infrastructure", label: "Infrastructure" },
+            { value: "EPC", label: "EPC" },
+          ],
+        },
         { name: "client", label: "Klien", type: "text" },
         { name: "location", label: "Lokasi", type: "text" },
         { name: "year", label: "Tahun", type: "number" },

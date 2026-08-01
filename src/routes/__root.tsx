@@ -10,7 +10,6 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
@@ -35,10 +34,14 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
-  console.error(error);
   const router = useRouter();
+
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    // Log error to console for debugging
+    console.error("[MPU Tama Error]", error);
+
+    // You can send this to your error monitoring service here
+    // Example: Sentry.captureException(error);
   }, [error]);
 
   return (
@@ -87,7 +90,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "PT Mahesa Pilar Utama" },
       {
         property: "og:description",
-        content: "Membangun Pilar Kekuatan Bangsa — Construction, Infrastructure, Engineering & EPC.",
+        content:
+          "Membangun Pilar Kekuatan Bangsa — Construction, Infrastructure, Engineering & EPC.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

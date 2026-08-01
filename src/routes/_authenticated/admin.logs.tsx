@@ -12,7 +12,11 @@ function Page() {
       orderBy={{ column: "created_at", ascending: false }}
       canWrite={false}
       columns={[
-        { name: "created_at", label: "Waktu", render: (r) => new Date(String(r["created_at"])).toLocaleString("id-ID") },
+        {
+          name: "created_at",
+          label: "Waktu",
+          render: (r) => new Date(String(r["created_at"])).toLocaleString("id-ID"),
+        },
         { name: "actor_name", label: "Pengguna" },
         { name: "action", label: "Aksi" },
         { name: "entity", label: "Modul" },

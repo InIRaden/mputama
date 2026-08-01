@@ -16,7 +16,11 @@ function Page() {
         { name: "email", label: "Email" },
         { name: "subject", label: "Subjek" },
         { name: "status", label: "Status" },
-        { name: "created_at", label: "Tanggal", render: (r) => new Date(String(r["created_at"])).toLocaleDateString("id-ID") },
+        {
+          name: "created_at",
+          label: "Tanggal",
+          render: (r) => new Date(String(r["created_at"])).toLocaleDateString("id-ID"),
+        },
       ]}
       fields={[
         { name: "name", label: "Nama", type: "text", required: true },
@@ -25,12 +29,17 @@ function Page() {
         { name: "company", label: "Perusahaan", type: "text" },
         { name: "subject", label: "Subjek", type: "text" },
         { name: "message", label: "Pesan", type: "textarea" },
-        { name: "status", label: "Status", type: "select", options: [
-          { value: "new", label: "Baru" },
-          { value: "in_progress", label: "Diproses" },
-          { value: "resolved", label: "Selesai" },
-          { value: "spam", label: "Spam" },
-        ] },
+        {
+          name: "status",
+          label: "Status",
+          type: "select",
+          options: [
+            { value: "new", label: "Baru" },
+            { value: "in_progress", label: "Diproses" },
+            { value: "resolved", label: "Selesai" },
+            { value: "spam", label: "Spam" },
+          ],
+        },
         { name: "internal_note", label: "Catatan Internal", type: "textarea" },
       ]}
     />

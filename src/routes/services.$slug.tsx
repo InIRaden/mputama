@@ -26,7 +26,9 @@ export const Route = createFileRoute("/services/$slug")({
     <SiteLayout>
       <div className="container-page py-24 text-center">
         <h1 className="text-2xl font-bold">Layanan tidak ditemukan</h1>
-        <Button asChild className="mt-6"><Link to="/services">Kembali ke Layanan</Link></Button>
+        <Button asChild className="mt-6">
+          <Link to="/services">Kembali ke Layanan</Link>
+        </Button>
       </div>
     </SiteLayout>
   ),
@@ -46,7 +48,10 @@ function ServiceDetail() {
             <h3 className="mt-10 text-xl font-bold">Kapabilitas Utama</h3>
             <ul className="mt-5 grid gap-3 sm:grid-cols-2">
               {service.capabilities.map((c: string) => (
-                <li key={c} className="flex items-start gap-2.5 rounded-md border border-border/60 bg-surface p-4">
+                <li
+                  key={c}
+                  className="flex items-start gap-2.5 rounded-md border border-border/60 bg-surface p-4"
+                >
                   <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-accent" />
                   <span className="font-medium">{c}</span>
                 </li>
@@ -57,8 +62,13 @@ function ServiceDetail() {
             <Card className="bg-primary text-primary-foreground border-0">
               <CardContent className="p-7">
                 <h3 className="text-lg font-bold">Tertarik dengan layanan ini?</h3>
-                <p className="mt-2 text-sm opacity-85">Tim engineering kami siap mendiskusikan kebutuhan proyek Anda.</p>
-                <Button asChild className="mt-5 w-full bg-accent text-accent-foreground hover:bg-accent/90">
+                <p className="mt-2 text-sm opacity-85">
+                  Tim engineering kami siap mendiskusikan kebutuhan proyek Anda.
+                </p>
+                <Button
+                  asChild
+                  className="mt-5 w-full bg-accent text-accent-foreground hover:bg-accent/90"
+                >
                   <Link to="/contact">Hubungi Tim</Link>
                 </Button>
               </CardContent>
@@ -71,18 +81,31 @@ function ServiceDetail() {
         <div className="container-page">
           <div className="flex items-end justify-between">
             <h2 className="text-2xl font-bold md:text-3xl">Proyek Terkait</h2>
-            <Link to="/projects" className="text-sm font-semibold text-primary hover:text-accent">Lihat semua →</Link>
+            <Link to="/projects" className="text-sm font-semibold text-primary hover:text-accent">
+              Lihat semua →
+            </Link>
           </div>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             {related.map((p) => (
               <Link key={p.slug} to="/projects/$slug" params={{ slug: p.slug }} className="group">
                 <Card className="h-full overflow-hidden border-border/60">
                   <div className="aspect-[4/3] overflow-hidden">
-                    <img src={p.image} alt={p.name} width={1280} height={800} loading="lazy" className="size-full object-cover transition group-hover:scale-105" />
+                    <img
+                      src={p.image}
+                      alt={p.name}
+                      width={1280}
+                      height={800}
+                      loading="lazy"
+                      className="size-full object-cover transition group-hover:scale-105"
+                    />
                   </div>
                   <CardContent className="p-5">
-                    <Badge variant="outline" className="border-accent text-accent">{p.category}</Badge>
-                    <h3 className="mt-3 font-bold leading-snug group-hover:text-accent">{p.name}</h3>
+                    <Badge variant="outline" className="border-accent text-accent">
+                      {p.category}
+                    </Badge>
+                    <h3 className="mt-3 font-bold leading-snug group-hover:text-accent">
+                      {p.name}
+                    </h3>
                   </CardContent>
                 </Card>
               </Link>
@@ -92,7 +115,11 @@ function ServiceDetail() {
       </section>
 
       <div className="container-page pb-16">
-        <Button asChild variant="ghost"><Link to="/services"><ArrowLeft className="mr-2 size-4" /> Semua Layanan</Link></Button>
+        <Button asChild variant="ghost">
+          <Link to="/services">
+            <ArrowLeft className="mr-2 size-4" /> Semua Layanan
+          </Link>
+        </Button>
       </div>
     </SiteLayout>
   );

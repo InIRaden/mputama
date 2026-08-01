@@ -8,9 +8,16 @@ export const Route = createFileRoute("/services/")({
   head: () => ({
     meta: [
       { title: "Layanan — PT Mahesa Pilar Utama" },
-      { name: "description", content: "Konstruksi, infrastruktur, EPC, industrial services, procurement, dan project management consultancy." },
+      {
+        name: "description",
+        content:
+          "Konstruksi, infrastruktur, EPC, industrial services, procurement, dan project management consultancy.",
+      },
       { property: "og:title", content: "Layanan MPU" },
-      { property: "og:description", content: "Solusi rekayasa end-to-end untuk pembangunan Indonesia." },
+      {
+        property: "og:description",
+        content: "Solusi rekayasa end-to-end untuk pembangunan Indonesia.",
+      },
     ],
   }),
   component: ServicesPage,
@@ -34,7 +41,12 @@ function ServicesPage() {
                   <p className="mt-3 text-muted-foreground">{s.description}</p>
                   <div className="mt-5 flex flex-wrap gap-2">
                     {s.capabilities.map((c) => (
-                      <span key={c} className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">{c}</span>
+                      <span
+                        key={c}
+                        className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
+                      >
+                        {c}
+                      </span>
                     ))}
                   </div>
                   <span className="mt-6 inline-flex items-center text-sm font-semibold text-primary group-hover:text-accent">

@@ -16,7 +16,13 @@ function Page() {
         { name: "no_index", label: "No-index", render: (r) => (r["no_index"] ? "Ya" : "Tidak") },
       ]}
       fields={[
-        { name: "path", label: "Path Halaman", type: "text", required: true, placeholder: "/about" },
+        {
+          name: "path",
+          label: "Path Halaman",
+          type: "text",
+          required: true,
+          placeholder: "/about",
+        },
         { name: "title", label: "Meta Title", type: "text" },
         { name: "description", label: "Meta Description", type: "textarea" },
         { name: "keywords", label: "Keywords", type: "text" },

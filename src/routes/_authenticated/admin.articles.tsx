@@ -14,7 +14,11 @@ function Page() {
         { name: "title", label: "Judul" },
         { name: "category", label: "Kategori" },
         { name: "author", label: "Penulis" },
-        { name: "published_at", label: "Terbit", render: (r) => new Date(String(r["published_at"])).toLocaleDateString("id-ID") },
+        {
+          name: "published_at",
+          label: "Terbit",
+          render: (r) => new Date(String(r["published_at"])).toLocaleDateString("id-ID"),
+        },
         { name: "status", label: "Status", render: (r) => <StatusBadge status={r["status"]} /> },
       ]}
       fields={[
@@ -28,7 +32,11 @@ function Page() {
         { name: "image_url", label: "Gambar", type: "image" },
         { name: "status", label: "Status", type: "select", options: STATUS_OPTIONS },
       ]}
-      defaults={{ status: "published", category: "Corporate News", author: "Corporate Communication" }}
+      defaults={{
+        status: "published",
+        category: "Corporate News",
+        author: "Corporate Communication",
+      }}
     />
   );
 }

@@ -12,7 +12,10 @@ export const Route = createFileRoute("/media")({
   head: () => ({
     meta: [
       { title: "Media Center — PT Mahesa Pilar Utama" },
-      { name: "description", content: "Galeri perusahaan, video, publikasi, dan annual report MPU." },
+      {
+        name: "description",
+        content: "Galeri perusahaan, video, publikasi, dan annual report MPU.",
+      },
       { property: "og:title", content: "Media Center MPU" },
       { property: "og:description", content: "Galeri, video, dan publikasi resmi." },
     ],
@@ -30,16 +33,32 @@ const GALLERY = [
 ];
 
 const PUBLICATIONS = [
-  { title: "Annual Report 2024", desc: "Laporan tahunan lengkap kinerja keuangan dan operasional.", icon: FileText },
-  { title: "Sustainability Report 2024", desc: "Pencapaian ESG dan roadmap net-zero.", icon: FileText },
+  {
+    title: "Annual Report 2024",
+    desc: "Laporan tahunan lengkap kinerja keuangan dan operasional.",
+    icon: FileText,
+  },
+  {
+    title: "Sustainability Report 2024",
+    desc: "Pencapaian ESG dan roadmap net-zero.",
+    icon: FileText,
+  },
   { title: "Company Profile 2025", desc: "Profil perusahaan terbaru dalam PDF.", icon: FileText },
-  { title: "Investor Presentation Q3 2025", desc: "Materi presentasi untuk investor dan analyst.", icon: FileText },
+  {
+    title: "Investor Presentation Q3 2025",
+    desc: "Materi presentasi untuk investor dan analyst.",
+    icon: FileText,
+  },
 ];
 
 function MediaPage() {
   return (
     <SiteLayout>
-      <PageHeader eyebrow="Media Center" title="Galeri, video, dan publikasi." description="Akses materi media resmi MPU untuk jurnalis, investor, dan publik." />
+      <PageHeader
+        eyebrow="Media Center"
+        title="Galeri, video, dan publikasi."
+        description="Akses materi media resmi MPU untuk jurnalis, investor, dan publik."
+      />
 
       <section className="section-y">
         <div className="container-page">
@@ -50,7 +69,14 @@ function MediaPage() {
           <div className="mt-6 grid gap-3 sm:grid-cols-2 md:grid-cols-3">
             {GALLERY.map((g, i) => (
               <div key={i} className="group overflow-hidden rounded-md">
-                <img src={g.src} alt={g.alt} width={1280} height={800} loading="lazy" className="aspect-[4/3] size-full object-cover transition duration-700 group-hover:scale-105" />
+                <img
+                  src={g.src}
+                  alt={g.alt}
+                  width={1280}
+                  height={800}
+                  loading="lazy"
+                  className="aspect-[4/3] size-full object-cover transition duration-700 group-hover:scale-105"
+                />
               </div>
             ))}
           </div>
@@ -70,8 +96,14 @@ function MediaPage() {
                   <Video className="size-12 opacity-50" />
                 </div>
                 <CardContent className="p-5">
-                  <h3 className="font-bold">{i === 1 ? "MPU Corporate Profile 2025" : "Tol Trans-Sumatera: Behind The Build"}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{i === 1 ? "Profil perusahaan 4 menit." : "Dokumenter eksekusi proyek 8 menit."}</p>
+                  <h3 className="font-bold">
+                    {i === 1
+                      ? "MPU Corporate Profile 2025"
+                      : "Tol Trans-Sumatera: Behind The Build"}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {i === 1 ? "Profil perusahaan 4 menit." : "Dokumenter eksekusi proyek 8 menit."}
+                  </p>
                 </CardContent>
               </Card>
             ))}
@@ -90,13 +122,17 @@ function MediaPage() {
               <Card key={p.title} className="border-border/60">
                 <CardContent className="flex items-center justify-between gap-4 p-6">
                   <div className="flex items-start gap-4">
-                    <div className="grid size-12 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"><p.icon className="size-5" /></div>
+                    <div className="grid size-12 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
+                      <p.icon className="size-5" />
+                    </div>
                     <div>
                       <div className="font-bold">{p.title}</div>
                       <div className="text-sm text-muted-foreground">{p.desc}</div>
                     </div>
                   </div>
-                  <Button variant="outline" size="sm"><Download className="mr-1.5 size-4" /> PDF</Button>
+                  <Button variant="outline" size="sm">
+                    <Download className="mr-1.5 size-4" /> PDF
+                  </Button>
                 </CardContent>
               </Card>
             ))}

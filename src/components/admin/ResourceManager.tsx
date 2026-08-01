@@ -54,6 +54,7 @@ export type FieldType =
   | "richtext"
   | "number"
   | "select"
+  | "multiselect"
   | "switch"
   | "tags"
   | "image"
@@ -65,6 +66,7 @@ export type Field = {
   type: FieldType;
   options?: { value: string; label: string }[];
   placeholder?: string;
+  description?: string;
   required?: boolean;
   fromTitle?: string;
   colSpan?: 1 | 2;
@@ -124,7 +126,9 @@ export function ResourceManager({
     const q = search.toLowerCase();
     return rows.filter((r) =>
       (searchKeys.length ? searchKeys : columns.map((c) => c.name)).some((k) =>
-        String(r[k] ?? "").toLowerCase().includes(q),
+        String(r[k] ?? "")
+          .toLowerCase()
+          .includes(q),
       ),
     );
   }, [rows, search, searchKeys, columns]);
@@ -132,7 +136,10 @@ export function ResourceManager({
   const save = useMutation({
     mutationFn: async (payload: Record<string, unknown>) => {
       if (editing) {
-        const { error } = await db.from(table).update(payload).eq("id", editing["id"] as string);
+        const { error } = await db
+          .from(table)
+          .update(payload)
+          .eq("id", editing["id"] as string);
         if (error) throw error;
         await logActivity("update", table, editing["id"] as string, title);
       } else {
@@ -184,7 +191,10 @@ export function ResourceManager({
       let value = form[f.name];
       if (f.type === "number") value = value === "" || value == null ? null : Number(value);
       if (f.type === "tags" && typeof value === "string") {
-        value = value.split(",").map((s) => s.trim()).filter(Boolean);
+        value = value
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
       }
       if (f.name === "slug" && !String(value ?? "").trim() && f.fromTitle) {
         value = slugify(String(form[f.fromTitle] ?? ""));
@@ -244,13 +254,19 @@ export function ResourceManager({
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={columns.length + 1} className="py-10 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={columns.length + 1}
+                  className="py-10 text-center text-muted-foreground"
+                >
                   Memuat data…
                 </TableCell>
               </TableRow>
             ) : filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.length + 1} className="py-10 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={columns.length + 1}
+                  className="py-10 text-center text-muted-foreground"
+                >
                   Belum ada data.
                 </TableCell>
               </TableRow>
@@ -265,7 +281,12 @@ export function ResourceManager({
                   <TableCell className="text-right">
                     {canWrite && (
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" className="size-8" onClick={() => startEdit(row)}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8"
+                          onClick={() => startEdit(row)}
+                        >
                           <Pencil className="size-4" />
                         </Button>
                         <Button
@@ -329,6 +350,43 @@ export function ResourceManager({
                       ))}
                     </SelectContent>
                   </Select>
+                ) : f.type === "multiselect" ? (
+                  <div className="space-y-2">
+                    {f.description && (
+                      <p className="text-xs text-muted-foreground">{f.description}</p>
+                    )}
+                    <div className="flex flex-wrap gap-2 rounded-md border p-3 min-h-[100px]">
+                      {f.options?.map((o) => {
+                        const selected = Array.isArray(form[f.name])
+                          ? (form[f.name] as string[]).includes(o.value)
+                          : false;
+                        return (
+                          <Button
+                            key={o.value}
+                            type="button"
+                            size="sm"
+                            variant={selected ? "default" : "outline"}
+                            onClick={() => {
+                              const current = Array.isArray(form[f.name])
+                                ? (form[f.name] as string[])
+                                : [];
+                              const updated = selected
+                                ? current.filter((v) => v !== o.value)
+                                : [...current, o.value];
+                              setForm({ ...form, [f.name]: updated });
+                            }}
+                          >
+                            {o.label}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                    {Array.isArray(form[f.name]) && (form[f.name] as string[]).length > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        {(form[f.name] as string[]).length} item dipilih
+                      </p>
+                    )}
+                  </div>
                 ) : f.type === "switch" ? (
                   <div className="flex h-9 items-center">
                     <Switch
@@ -340,7 +398,11 @@ export function ResourceManager({
                 ) : f.type === "tags" ? (
                   <Input
                     id={f.name}
-                    value={Array.isArray(form[f.name]) ? (form[f.name] as string[]).join(", ") : String(form[f.name] ?? "")}
+                    value={
+                      Array.isArray(form[f.name])
+                        ? (form[f.name] as string[]).join(", ")
+                        : String(form[f.name] ?? "")
+                    }
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
                     placeholder="Pisahkan dengan koma"
                   />
@@ -408,7 +470,9 @@ export function ResourceManager({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deleteId && remove.mutate(deleteId)}>Hapus</AlertDialogAction>
+            <AlertDialogAction onClick={() => deleteId && remove.mutate(deleteId)}>
+              Hapus
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

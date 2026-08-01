@@ -12,9 +12,17 @@ function Page() {
       orderBy={{ column: "created_at", ascending: false }}
       canWrite={true}
       columns={[
-        { name: "public_url", label: "Pratinjau", render: (r) => (
-          <img src={String(r["public_url"])} alt={String(r["alt_text"] ?? r["file_name"])} className="h-10 w-16 rounded object-cover" />
-        ) },
+        {
+          name: "public_url",
+          label: "Pratinjau",
+          render: (r) => (
+            <img
+              src={String(r["public_url"])}
+              alt={String(r["alt_text"] ?? r["file_name"])}
+              className="h-10 w-16 rounded object-cover"
+            />
+          ),
+        },
         { name: "file_name", label: "Nama Berkas" },
         { name: "folder", label: "Folder" },
         { name: "mime_type", label: "Tipe" },

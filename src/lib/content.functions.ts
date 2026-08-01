@@ -215,7 +215,11 @@ export const getHomeData = createServerFn({ method: "GET" }).handler(async () =>
       .eq("status", "published")
       .order("published_at", { ascending: false })
       .limit(3),
-    db.from("testimonials").select("id,quote,name,role,company").eq("status", "published").order("sort_order"),
+    db
+      .from("testimonials")
+      .select("id,quote,name,role,company")
+      .eq("status", "published")
+      .order("sort_order"),
     db.from("partners").select("id,name,logo_url").eq("is_active", true).order("sort_order"),
     db.from("site_settings").select("key,value"),
   ]);
@@ -254,7 +258,7 @@ export const submitContactMessage = createServerFn({ method: "POST" })
         message,
         phone: clean(d.phone, 40),
         company: clean(d.company, 160),
-        subject: clean(d.subject, 200),
+        subject: clean(d.subject || "General Inquiry", 200),
       };
     },
   )
@@ -262,7 +266,8 @@ export const submitContactMessage = createServerFn({ method: "POST" })
     const db = createPublicClient();
     const { error } = await db.from("contacts").insert(data);
     if (error) throw new Error("Gagal mengirim pesan. Silakan coba lagi.");
-    return { ok: true };
+    // Note: Email notification will be triggered automatically via database trigger
+    return { ok: true, message: "Pesan Anda telah terkirim. Kami akan menghubungi Anda segera." };
   });
 
 export const submitJobApplication = createServerFn({ method: "POST" })
@@ -301,5 +306,9 @@ export const submitJobApplication = createServerFn({ method: "POST" })
     const db = createPublicClient();
     const { error } = await db.from("applicants").insert(data);
     if (error) throw new Error("Gagal mengirim lamaran. Silakan coba lagi.");
-    return { ok: true };
+    // Note: Email notification will be triggered automatically via database trigger
+    return {
+      ok: true,
+      message: "Lamaran Anda telah terkirim. Terima kasih atas minat Anda bergabung dengan kami.",
+    };
   });

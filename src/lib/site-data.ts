@@ -41,7 +41,12 @@ export const SERVICES: Service[] = [
     short: "Pembangunan gedung tinggi, kawasan industri, dan fasilitas publik.",
     description:
       "Layanan konstruksi terpadu mulai dari design-build hingga turnkey project untuk gedung komersial, perkantoran, hotel, rumah sakit, dan kawasan industri.",
-    capabilities: ["High-rise Building", "Industrial Estate", "Hospital & Healthcare", "Mixed-use Development"],
+    capabilities: [
+      "High-rise Building",
+      "Industrial Estate",
+      "Hospital & Healthcare",
+      "Mixed-use Development",
+    ],
   },
   {
     slug: "infrastructure",
@@ -49,7 +54,12 @@ export const SERVICES: Service[] = [
     short: "Jalan tol, jembatan, bandara, pelabuhan, dan bendungan.",
     description:
       "Pengembangan infrastruktur strategis yang menghubungkan dan menggerakkan ekonomi nasional dengan standar kualitas internasional.",
-    capabilities: ["Toll Road & Highway", "Bridge & Viaduct", "Airport & Port", "Dam & Water Resources"],
+    capabilities: [
+      "Toll Road & Highway",
+      "Bridge & Viaduct",
+      "Airport & Port",
+      "Dam & Water Resources",
+    ],
   },
   {
     slug: "engineering",
@@ -65,7 +75,12 @@ export const SERVICES: Service[] = [
     short: "Maintenance, fabrication, dan operational support.",
     description:
       "Layanan industri jangka panjang termasuk plant maintenance, mechanical fabrication, dan inspection untuk menjaga keandalan aset klien.",
-    capabilities: ["Plant Maintenance", "Mechanical Fabrication", "NDT & Inspection", "Shutdown Services"],
+    capabilities: [
+      "Plant Maintenance",
+      "Mechanical Fabrication",
+      "NDT & Inspection",
+      "Shutdown Services",
+    ],
   },
   {
     slug: "project-management",
@@ -73,7 +88,12 @@ export const SERVICES: Service[] = [
     short: "Manajemen proyek dari studi kelayakan hingga commissioning.",
     description:
       "Konsultansi manajemen proyek berbasis PMI dan FIDIC untuk memastikan proyek selesai tepat biaya, waktu, dan mutu.",
-    capabilities: ["Feasibility Study", "Project Control", "QA/QC Management", "Commissioning Support"],
+    capabilities: [
+      "Feasibility Study",
+      "Project Control",
+      "QA/QC Management",
+      "Commissioning Support",
+    ],
   },
   {
     slug: "procurement",
@@ -147,7 +167,8 @@ export const PROJECTS: Project[] = [
     year: 2022,
     value: "Rp 1,3 Triliun",
     image: bridge,
-    description: "Bendungan multifungsi dengan kapasitas tampung 68 juta m³ untuk irigasi dan PLTA 12 MW.",
+    description:
+      "Bendungan multifungsi dengan kapasitas tampung 68 juta m³ untuk irigasi dan PLTA 12 MW.",
   },
   {
     slug: "plant-petrokimia-cilegon",
@@ -169,7 +190,8 @@ export const PROJECTS: Project[] = [
     year: 2021,
     value: "Rp 980 Miliar",
     image: tower,
-    description: "Headquarters 28 lantai dengan green building certification dan smart building technology.",
+    description:
+      "Headquarters 28 lantai dengan green building certification dan smart building technology.",
   },
 ];
 
@@ -246,7 +268,8 @@ export const JOBS: Job[] = [
     type: "Full-time",
     department: "Project Management",
     posted: "2025-11-10",
-    description: "Memimpin proyek infrastruktur skala nasional dengan nilai >Rp 1T, minimal 10 tahun pengalaman EPC/infrastruktur.",
+    description:
+      "Memimpin proyek infrastruktur skala nasional dengan nilai >Rp 1T, minimal 10 tahun pengalaman EPC/infrastruktur.",
   },
   {
     slug: "civil-engineer",
@@ -255,7 +278,8 @@ export const JOBS: Job[] = [
     type: "Full-time",
     department: "Engineering",
     posted: "2025-11-05",
-    description: "Engineering desain dan supervisi struktur jembatan, minimal 4 tahun pengalaman, SKA Madya.",
+    description:
+      "Engineering desain dan supervisi struktur jembatan, minimal 4 tahun pengalaman, SKA Madya.",
   },
   {
     slug: "qhse-manager",
@@ -264,7 +288,8 @@ export const JOBS: Job[] = [
     type: "Full-time",
     department: "QHSE",
     posted: "2025-11-01",
-    description: "Mengelola sistem QHSE terintegrasi (ISO 9001, 14001, 45001), pengalaman 8+ tahun di kontraktor utama.",
+    description:
+      "Mengelola sistem QHSE terintegrasi (ISO 9001, 14001, 45001), pengalaman 8+ tahun di kontraktor utama.",
   },
   {
     slug: "procurement-specialist",
@@ -291,13 +316,24 @@ export const JOBS: Job[] = [
     type: "Contract",
     department: "Construction",
     posted: "2025-10-15",
-    description: "Supervisi pekerjaan struktur gedung tinggi, pengalaman minimal 5 tahun di proyek serupa.",
+    description:
+      "Supervisi pekerjaan struktur gedung tinggi, pengalaman minimal 5 tahun di proyek serupa.",
   },
 ];
 
 export const PARTNERS = [
-  "Pertamina", "PLN", "Hutama Karya", "Wijaya Karya", "Adhi Karya", "Waskita",
-  "Chandra Asri", "PUPR", "Jasa Marga", "Pelindo", "Angkasa Pura", "Krakatau Steel",
+  "Pertamina",
+  "PLN",
+  "Hutama Karya",
+  "Wijaya Karya",
+  "Adhi Karya",
+  "Waskita",
+  "Chandra Asri",
+  "PUPR",
+  "Jasa Marga",
+  "Pelindo",
+  "Angkasa Pura",
+  "Krakatau Steel",
 ];
 
 export const CERTIFICATIONS = [

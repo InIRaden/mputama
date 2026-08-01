@@ -91,7 +91,8 @@ function AdminSidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => {
-                  const active = item.to === "/admin" ? pathname === "/admin" : pathname.startsWith(item.to);
+                  const active =
+                    item.to === "/admin" ? pathname === "/admin" : pathname.startsWith(item.to);
                   return (
                     <SidebarMenuItem key={item.to}>
                       <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
@@ -156,8 +157,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <div className="mx-auto max-w-lg rounded-lg border bg-background p-8 text-center">
                 <h2 className="text-lg font-semibold">Akun belum memiliki peran</h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Akun <strong>{user?.email}</strong> belum diberi peran akses. Hubungi Super Admin untuk
-                  mendapatkan hak akses ke Content Studio.
+                  Akun <strong>{user?.email}</strong> belum diberi peran akses. Hubungi Super Admin
+                  untuk mendapatkan hak akses ke Content Studio.
                 </p>
                 <Button variant="outline" className="mt-6" onClick={signOut}>
                   Keluar
