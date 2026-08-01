@@ -110,7 +110,7 @@ export function ResourceManager({
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["admin", table],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from(table)
         .select("*")
         .order(orderBy.column, { ascending: orderBy.ascending ?? false });
