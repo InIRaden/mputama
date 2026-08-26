@@ -60,7 +60,7 @@ function Page() {
                     hired: "Diterima",
                     rejected: "Ditolak",
                   };
-                  return stageLabels[r.stage as keyof typeof stageLabels] || r.stage;
+                  return stageLabels[r.stage as keyof typeof stageLabels] || String(r.stage ?? "-");
                 },
               },
               {

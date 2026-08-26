@@ -286,6 +286,8 @@ export function ResourceManager({
                           size="icon"
                           className="size-8"
                           onClick={() => startEdit(row)}
+                          aria-label={`Ubah ${title}`}
+                          title={`Ubah ${title}`}
                         >
                           <Pencil className="size-4" />
                         </Button>
@@ -294,6 +296,8 @@ export function ResourceManager({
                           size="icon"
                           className="size-8 text-destructive"
                           onClick={() => setDeleteId(row["id"] as string)}
+                          aria-label={`Hapus ${title}`}
+                          title={`Hapus ${title}`}
                         >
                           <Trash2 className="size-4" />
                         </Button>

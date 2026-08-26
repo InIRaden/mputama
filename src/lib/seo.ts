@@ -15,11 +15,10 @@ export async function generateSitemap(baseUrl: string): Promise<string> {
   const db = createPublicClient();
 
   // Fetch all published content
-  const [services, projects, articles, jobs] = await Promise.all([
+  const [services, projects, articles] = await Promise.all([
     db.from("services").select("slug, updated_at").eq("status", "published"),
     db.from("projects").select("slug, updated_at").eq("status", "published"),
     db.from("articles").select("slug, updated_at, published_at").eq("status", "published"),
-    db.from("jobs").select("slug, updated_at, posted_at").eq("status", "published"),
   ]);
 
   const urls: SitemapUrl[] = [
@@ -98,16 +97,6 @@ export async function generateSitemap(baseUrl: string): Promise<string> {
       lastmod: article.updated_at || article.published_at,
       changefreq: "weekly",
       priority: 0.6,
-    });
-  });
-
-  // Add job pages
-  jobs.data?.forEach((job) => {
-    urls.push({
-      loc: `${baseUrl}/careers/${job.slug}`,
-      lastmod: job.updated_at || job.posted_at,
-      changefreq: "weekly",
-      priority: 0.5,
     });
   });
 

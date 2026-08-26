@@ -3,22 +3,47 @@ import { ArrowLeft } from "lucide-react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ARTICLES } from "@/lib/site-data";
+import { ContentImage } from "@/components/site/ContentImage";
+import { getArticleBySlug, getPageSeo } from "@/lib/content.functions";
+import { safePublicUrl } from "@/lib/safe-url";
 
 export const Route = createFileRoute("/news/$slug")({
-  loader: ({ params }) => {
-    const article = ARTICLES.find((a) => a.slug === params.slug);
+  loader: async ({ params }) => {
+    const [article, seo] = await Promise.all([
+      getArticleBySlug({ data: { slug: params.slug } }),
+      getPageSeo({ data: { path: `/news/${params.slug}` } }),
+    ]);
     if (!article) throw notFound();
-    return { article };
+    return { article, seo };
   },
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
-          { title: `${loaderData.article.title} — MPU` },
-          { name: "description", content: loaderData.article.excerpt },
-          { property: "og:title", content: loaderData.article.title },
-          { property: "og:description", content: loaderData.article.excerpt },
-          { property: "og:image", content: loaderData.article.image },
+          { title: loaderData.seo?.title || `${loaderData.article.title} — MPU` },
+          {
+            name: "description",
+            content: loaderData.seo?.description || loaderData.article.excerpt,
+          },
+          { property: "og:title", content: loaderData.seo?.title || loaderData.article.title },
+          {
+            property: "og:description",
+            content: loaderData.seo?.description || loaderData.article.excerpt,
+          },
+          ...(loaderData.seo?.keywords
+            ? [{ name: "keywords", content: loaderData.seo.keywords }]
+            : []),
+          ...(loaderData.seo?.no_index ? [{ name: "robots", content: "noindex, nofollow" }] : []),
+          ...(safePublicUrl(loaderData.seo?.og_image_url || loaderData.article.image_url, false)
+            ? [
+                {
+                  property: "og:image",
+                  content: safePublicUrl(
+                    loaderData.seo?.og_image_url || loaderData.article.image_url,
+                    false,
+                  ),
+                },
+              ]
+            : []),
         ]
       : [],
   }),
@@ -45,11 +70,11 @@ function ArticleDetail() {
         </Badge>
         <h1 className="mt-4 text-3xl font-bold leading-tight md:text-5xl">{article.title}</h1>
         <div className="mt-4 text-sm text-muted-foreground">
-          {new Date(article.date).toLocaleDateString("id-ID", { dateStyle: "long" })} ·{" "}
+          {new Date(article.published_at).toLocaleDateString("id-ID", { dateStyle: "long" })} ·{" "}
           {article.author}
         </div>
-        <img
-          src={article.image}
+        <ContentImage
+          src={article.image_url}
           alt={article.title}
           width={1280}
           height={800}
@@ -57,16 +82,9 @@ function ArticleDetail() {
         />
         <div className="prose prose-lg mt-8 max-w-none text-foreground">
           <p className="text-lg leading-relaxed text-muted-foreground">{article.excerpt}</p>
-          <p className="mt-6 leading-relaxed">
-            PT Mahesa Pilar Utama terus berkomitmen menghadirkan eksekusi proyek bertaraf
-            internasional dengan standar QHSE yang ketat. Pencapaian ini merupakan buah dari
-            kolaborasi seluruh tim, mitra, dan klien strategis kami di seluruh Indonesia.
-          </p>
-          <p className="mt-4 leading-relaxed">
-            Ke depan, perusahaan akan memperluas kapabilitas digital melalui adopsi Building
-            Information Modeling (BIM), digital twin, dan teknologi konstruksi modular untuk
-            meningkatkan produktivitas dan keberlanjutan proyek.
-          </p>
+          {article.content && (
+            <div className="mt-6 whitespace-pre-line leading-relaxed">{article.content}</div>
+          )}
         </div>
         <div className="mt-12">
           <Button asChild variant="ghost">

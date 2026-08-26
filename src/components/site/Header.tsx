@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { getRouteApi, Link, useRouterState } from "@tanstack/react-router";
 import { Menu, X, Phone, Mail, MapPin, ChevronDown, Building2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,9 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { safePublicUrl } from "@/lib/safe-url";
+
+const rootRoute = getRouteApi("__root__");
 
 const NAV_ITEMS = [
   { to: "/", label: "Beranda" },
@@ -32,54 +33,11 @@ const NAV_ITEMS = [
 ] as const;
 
 export function Header() {
+  const { services, settings } = rootRoute.useLoaderData();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-
-  // Fetch dynamic menu items from database
-  const { data: services } = useQuery({
-    queryKey: ["header-services"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("services")
-        .select("id, slug, title, icon")
-        .eq("status", "published")
-        .order("sort_order", { ascending: true })
-        .limit(6);
-      return data ?? [];
-    },
-  });
-
-  const { data: settings } = useQuery({
-    queryKey: ["site-settings-header"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("site_settings")
-        .select("key, value")
-        .in("key", [
-          "contact_email",
-          "contact_phone",
-          "contact_address",
-          "logo_url",
-          "company_name",
-          "company_tagline",
-        ]);
-
-      const settingsMap =
-        data?.reduce(
-          (acc, item) => {
-            // Remove quotes from JSON string values
-            const value =
-              typeof item.value === "string" ? item.value.replace(/^"|"$/g, "") : item.value;
-            acc[item.key] = value;
-            return acc;
-          },
-          {} as Record<string, any>,
-        ) ?? {};
-
-      return settingsMap;
-    },
-  });
+  const logoUrl = safePublicUrl(settings.logo_url);
 
   // Handle scroll effect
   useEffect(() => {
@@ -103,7 +61,7 @@ export function Header() {
         <div className="container mx-auto max-w-7xl px-4">
           <div className="flex h-10 items-center justify-between text-xs">
             <div className="flex items-center gap-6">
-              {settings?.contact_phone && (
+              {settings.contact_phone && (
                 <a
                   href={`tel:${settings.contact_phone}`}
                   className="inline-flex items-center gap-1.5 transition-opacity hover:opacity-80"
@@ -112,7 +70,7 @@ export function Header() {
                   <span>{settings.contact_phone}</span>
                 </a>
               )}
-              {settings?.contact_email && (
+              {settings.contact_email && (
                 <a
                   href={`mailto:${settings.contact_email}`}
                   className="inline-flex items-center gap-1.5 transition-opacity hover:opacity-80"
@@ -121,7 +79,7 @@ export function Header() {
                   <span>{settings.contact_email}</span>
                 </a>
               )}
-              {settings?.contact_address && (
+              {settings.contact_address && (
                 <span className="inline-flex items-center gap-1.5 opacity-90">
                   <MapPin className="size-3.5" />
                   <span>{settings.contact_address}</span>
@@ -140,10 +98,10 @@ export function Header() {
             to="/"
             className="group flex items-center gap-3 transition-transform hover:scale-[1.02]"
           >
-            {settings?.logo_url ? (
+            {logoUrl ? (
               <img
-                src={settings.logo_url}
-                alt={settings.company_name || "Company Logo"}
+                src={logoUrl}
+                alt={`Logo ${settings.company_name}`}
                 className="h-11 w-auto object-contain lg:h-14"
               />
             ) : (
@@ -156,10 +114,10 @@ export function Header() {
             )}
             <span className="hidden sm:flex flex-col leading-tight">
               <span className="text-base font-bold tracking-tight lg:text-lg">
-                {settings?.company_name || "MAHESA PILAR UTAMA"}
+                {settings.company_name}
               </span>
               <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                {settings?.company_tagline || "Engineering · Construction · EPC"}
+                {settings.company_tagline}
               </span>
             </span>
           </Link>
@@ -167,7 +125,7 @@ export function Header() {
           {/* Desktop Navigation */}
           <nav className="hidden items-center gap-1 lg:flex">
             {NAV_ITEMS.map((item) => {
-              if (item.children === "services" && services) {
+              if ("children" in item && item.children === "services" && services) {
                 return (
                   <NavigationMenu key="services">
                     <NavigationMenuList>
@@ -186,9 +144,6 @@ export function Header() {
                                     className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
                                   >
                                     <div className="flex items-center gap-2">
-                                      {service.icon && (
-                                        <span className="text-lg">{service.icon}</span>
-                                      )}
                                       <div className="text-sm font-medium leading-none">
                                         {service.title}
                                       </div>
@@ -215,7 +170,7 @@ export function Header() {
                 );
               }
 
-              if (item.children === "projects") {
+              if ("children" in item && item.children === "projects") {
                 return (
                   <Link
                     key="projects"
@@ -281,10 +236,10 @@ export function Header() {
                 {/* Mobile Header */}
                 <div className="border-b bg-gradient-to-r from-primary/5 to-accent/5 p-5">
                   <div className="flex items-center gap-3">
-                    {settings?.logo_url ? (
+                    {logoUrl ? (
                       <img
-                        src={settings.logo_url}
-                        alt={settings.company_name || "Logo"}
+                        src={logoUrl}
+                        alt={`Logo ${settings.company_name}`}
                         className="h-8 w-auto object-contain"
                       />
                     ) : (
@@ -294,11 +249,9 @@ export function Header() {
                     )}
                     <div>
                       <span className="text-lg font-bold tracking-tight block">
-                        {settings?.company_name || "MPU TAMA"}
+                        {settings.company_name}
                       </span>
-                      <p className="text-xs text-muted-foreground">
-                        {settings?.company_tagline || "Engineering · Construction · EPC"}
-                      </p>
+                      <p className="text-xs text-muted-foreground">{settings.company_tagline}</p>
                     </div>
                   </div>
                 </div>
@@ -307,7 +260,7 @@ export function Header() {
                 <nav className="flex-1 overflow-y-auto p-4">
                   <div className="space-y-1">
                     {NAV_ITEMS.map((item) => {
-                      if (item.children === "services" && services) {
+                      if ("children" in item && item.children === "services" && services) {
                         return (
                           <div key="services" className="space-y-1">
                             <Link
@@ -360,7 +313,7 @@ export function Header() {
 
                 {/* Mobile Footer */}
                 <div className="border-t bg-muted/30 p-4 space-y-3">
-                  {settings?.contact_phone && (
+                  {settings.contact_phone && (
                     <a
                       href={`tel:${settings.contact_phone}`}
                       className="flex items-center gap-2 text-sm text-muted-foreground"

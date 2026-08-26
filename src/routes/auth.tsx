@@ -18,7 +18,7 @@ export const Route = createFileRoute("/auth")({
         name: "description",
         content: "Halaman masuk pengelola konten website PT Mahesa Pilar Utama.",
       },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
       { property: "og:title", content: "Masuk Admin — PT Mahesa Pilar Utama" },
       { property: "og:description", content: "Portal administrasi konten korporat MPU." },
       { property: "og:type", content: "website" },
@@ -31,12 +31,10 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const [authMethod, setAuthMethod] = useState<"email" | "phone">("email");
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
 
   // Email/Password fields
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
 
   // Phone OTP fields
   const [phone, setPhone] = useState("");
@@ -50,28 +48,10 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        toast.success("Berhasil masuk");
-        navigate({ to: "/admin" });
-      } else {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/admin`,
-            data: { full_name: fullName },
-          },
-        });
-        if (error) throw error;
-        if (data.session) {
-          toast.success("Akun dibuat");
-          navigate({ to: "/admin" });
-        } else {
-          toast.success("Cek email Anda untuk konfirmasi akun.");
-        }
-      }
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      toast.success("Berhasil masuk");
+      navigate({ to: "/admin" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Terjadi kesalahan");
     } finally {
@@ -189,18 +169,6 @@ function AuthPage() {
             {/* Email Authentication */}
             <TabsContent value="email" className="space-y-4">
               <form onSubmit={submitEmailAuth} className="space-y-4">
-                {mode === "signup" && (
-                  <div className="space-y-2">
-                    <Label htmlFor="fullName">Nama Lengkap</Label>
-                    <Input
-                      id="fullName"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      maxLength={120}
-                      required
-                    />
-                  </div>
-                )}
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
                   <Input
@@ -225,19 +193,9 @@ function AuthPage() {
                 </div>
                 <Button type="submit" className="w-full" disabled={busy}>
                   {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
-                  {mode === "signin" ? "Masuk" : "Daftar"}
+                  Masuk
                 </Button>
               </form>
-
-              <div className="text-center">
-                <button
-                  type="button"
-                  className="text-sm text-muted-foreground underline-offset-4 hover:underline"
-                  onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-                >
-                  {mode === "signin" ? "Belum punya akun? Daftar" : "Sudah punya akun? Masuk"}
-                </button>
-              </div>
             </TabsContent>
 
             {/* Phone OTP Authentication */}

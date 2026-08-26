@@ -53,12 +53,8 @@ export function DocumentUploader({
       }
 
       // Generate unique file path
-      const timestamp = Date.now();
-      const randomStr = Math.random().toString(36).substring(2, 8);
       const sanitizedDocType = documentType.replace(/[^a-z0-9]/gi, "_");
-      const filePath = `${sanitizedDocType}_${timestamp}_${randomStr}.${fileExt}`;
-
-      console.log("Uploading to path:", filePath);
+      const filePath = `applications/${crypto.randomUUID()}/${sanitizedDocType}.${fileExt}`;
 
       // Simulate progress
       const progressInterval = setInterval(() => {
@@ -80,18 +76,9 @@ export function DocumentUploader({
         throw new Error(uploadError.message || "Gagal upload file");
       }
 
-      console.log("Upload success:", uploadData);
-
-      // Get public URL
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from("documents").getPublicUrl(filePath);
-
-      console.log("Public URL:", publicUrl);
-
       setProgress(100);
       setFileName(file.name);
-      onChange(publicUrl);
+      onChange(uploadData.path);
 
       toast.success(`${file.name} berhasil diupload`);
     } catch (error) {
@@ -108,7 +95,6 @@ export function DocumentUploader({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      console.log("File selected:", file.name, file.size, file.type);
       uploadFile(file);
     }
     // Reset input untuk allow upload file yang sama lagi
@@ -188,6 +174,7 @@ export function DocumentUploader({
               variant="ghost"
               size="icon"
               onClick={removeFile}
+              aria-label={`Hapus ${label}`}
               className="ml-2 hover:bg-destructive/10 hover:text-destructive flex-shrink-0"
             >
               <X className="size-4" />
@@ -204,15 +191,6 @@ export function DocumentUploader({
           </div>
         )}
       </div>
-
-      {hasFile && value && (
-        <Button type="button" variant="outline" size="sm" asChild className="w-full">
-          <a href={value} target="_blank" rel="noopener noreferrer">
-            <FileText className="mr-2 size-4" />
-            Lihat File
-          </a>
-        </Button>
-      )}
     </div>
   );
 }

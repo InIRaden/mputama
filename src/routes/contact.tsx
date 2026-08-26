@@ -8,88 +8,56 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { COMPANY } from "@/lib/site-data";
+import { getSiteSettings, submitContactMessage } from "@/lib/content.functions";
 
 export const Route = createFileRoute("/contact")({
-  head: () => ({
-    meta: [
-      { title: "Kontak — PT Mahesa Pilar Utama" },
-      {
-        name: "description",
-        content: "Hubungi tim MPU untuk konsultasi proyek konstruksi, infrastruktur, dan EPC.",
-      },
-      { property: "og:title", content: "Kontak MPU" },
-      {
-        property: "og:description",
-        content: "Mari diskusikan proyek Anda dengan tim engineering MPU.",
-      },
-    ],
-  }),
+  loader: () => getSiteSettings(),
   component: ContactPage,
 });
 
-const OFFICES = [
-  {
-    city: "Jakarta (HQ)",
-    addr: "Menara Mahesa, Jl. Jend. Sudirman Kav. 52-53",
-    phone: "+62 21 5790 1234",
-  },
-  {
-    city: "Surabaya",
-    addr: "Pakuwon Tower Lt. 18, Jl. Embong Malang 1-5",
-    phone: "+62 31 5454 8800",
-  },
-  {
-    city: "Balikpapan",
-    addr: "Plaza Balikpapan Lt. 6, Jl. Jend. Sudirman 7",
-    phone: "+62 542 7500 900",
-  },
-  { city: "Medan", addr: "Wisma BII Lt. 12, Jl. Diponegoro No. 18", phone: "+62 61 4577 1100" },
-];
-
 function ContactPage() {
+  const { settings } = Route.useLoaderData();
   const [loading, setLoading] = useState(false);
-  
+  const mapUrl =
+    /^https:\/\/(?:www\.)?(?:google\.com|maps\.google\.com|openstreetmap\.org|www\.openstreetmap\.org)\//i.test(
+      settings.maps_embed_url,
+    )
+      ? settings.maps_embed_url
+      : "";
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
-    
+
     try {
       const formElement = e.target as HTMLFormElement;
       const formData = new FormData(formElement);
-      
-      // Insert contact form data to database
-      const { error } = await supabase.from("contacts").insert({
-        name: formData.get("name") as string,
-        email: formData.get("email") as string,
-        phone: formData.get("phone") as string || null,
-        company: formData.get("company") as string || null,
-        subject: formData.get("subject") as string,
-        message: formData.get("message") as string,
-        status: "new",
+
+      const result = await submitContactMessage({
+        data: {
+          name: formData.get("name") as string,
+          email: formData.get("email") as string,
+          phone: (formData.get("phone") as string) || undefined,
+          company: (formData.get("company") as string) || undefined,
+          subject: formData.get("subject") as string,
+          message: formData.get("message") as string,
+          website: (formData.get("website") as string) || undefined,
+        },
       });
-      
-      if (error) {
-        console.error("Contact form error:", error);
-        throw new Error("Gagal mengirim pesan. Silakan coba lagi.");
-      }
-      
+
       // Reset form
       formElement.reset();
-      
+
       // Show success messages
       toast.success("Pesan berhasil terkirim!", {
-        description: "Tim kami akan menghubungi Anda dalam 1×24 jam.",
+        description: result.message,
         duration: 5000,
       });
-      
     } catch (error) {
       console.error("Submit error:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Gagal mengirim pesan",
-        { duration: 5000 }
-      );
+      toast.error(error instanceof Error ? error.message : "Gagal mengirim pesan", {
+        duration: 5000,
+      });
     } finally {
       setLoading(false);
     }
@@ -105,33 +73,35 @@ function ContactPage() {
       <section className="section-y">
         <div className="container-page grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <h2 className="text-2xl font-bold">Kantor Pusat</h2>
+            <h2 className="text-2xl font-bold">Informasi Kontak</h2>
             <div className="mt-5 space-y-3 text-sm">
-              <p className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-accent" />
-                {COMPANY.address}
-              </p>
-              <p className="flex items-center gap-2.5">
-                <Phone className="size-4 shrink-0 text-accent" />
-                {COMPANY.phone}
-              </p>
-              <p className="flex items-center gap-2.5">
-                <Mail className="size-4 shrink-0 text-accent" />
-                {COMPANY.email}
-              </p>
-            </div>
-
-            <h3 className="mt-10 text-lg font-bold">Kantor Cabang</h3>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {OFFICES.map((o) => (
-                <Card key={o.city} className="border-border/60">
-                  <CardContent className="p-5">
-                    <div className="text-sm font-bold">{o.city}</div>
-                    <div className="mt-1 text-xs text-muted-foreground">{o.addr}</div>
-                    <div className="mt-2 text-xs text-muted-foreground">{o.phone}</div>
-                  </CardContent>
-                </Card>
-              ))}
+              {settings.contact_address && (
+                <p className="flex items-start gap-2.5">
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-accent" />
+                  {settings.contact_address}
+                </p>
+              )}
+              {settings.contact_phone && (
+                <a
+                  href={`tel:${settings.contact_phone}`}
+                  className="flex items-center gap-2.5 hover:text-accent"
+                >
+                  <Phone className="size-4 shrink-0 text-accent" />
+                  {settings.contact_phone}
+                </a>
+              )}
+              {settings.contact_email && (
+                <a
+                  href={`mailto:${settings.contact_email}`}
+                  className="flex items-center gap-2.5 hover:text-accent"
+                >
+                  <Mail className="size-4 shrink-0 text-accent" />
+                  {settings.contact_email}
+                </a>
+              )}
+              {settings.office_hours && (
+                <p className="text-muted-foreground">Jam layanan: {settings.office_hours}</p>
+              )}
             </div>
           </div>
 
@@ -140,7 +110,7 @@ function ContactPage() {
               <CardContent className="p-7 md:p-10">
                 <h2 className="text-2xl font-bold">Kirim Pesan</h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Isi formulir di bawah ini, tim kami akan merespons dalam 1×24 jam kerja.
+                  Isi formulir berikut agar tim kami dapat mempelajari kebutuhan Anda.
                 </p>
                 <form className="mt-6 grid gap-4" onSubmit={onSubmit}>
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -152,6 +122,10 @@ function ContactPage() {
                     <Field label="Telepon" name="phone" />
                   </div>
                   <Field label="Subjek" name="subject" required />
+                  <div className="hidden" aria-hidden="true">
+                    <Label htmlFor="website">Website</Label>
+                    <Input id="website" name="website" tabIndex={-1} autoComplete="off" />
+                  </div>
                   <div className="grid gap-2">
                     <Label htmlFor="message">Pesan</Label>
                     <Textarea
@@ -182,18 +156,20 @@ function ContactPage() {
         </div>
       </section>
 
-      <section className="section-y bg-surface">
-        <div className="container-page">
-          <div className="aspect-[21/9] w-full overflow-hidden rounded-lg border border-border">
-            <iframe
-              title="Lokasi kantor pusat MPU"
-              src="https://www.openstreetmap.org/export/embed.html?bbox=106.81%2C-6.23%2C106.84%2C-6.21&layer=mapnik"
-              className="size-full"
-              loading="lazy"
-            />
+      {mapUrl && (
+        <section className="section-y bg-surface">
+          <div className="container-page">
+            <div className="aspect-[21/9] w-full overflow-hidden rounded-lg border border-border">
+              <iframe
+                title="Lokasi kantor pusat MPU"
+                src={mapUrl}
+                className="size-full"
+                loading="lazy"
+              />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </SiteLayout>
   );
 }

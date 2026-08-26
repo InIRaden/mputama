@@ -30,13 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import {
   UserPlus,
@@ -50,6 +44,7 @@ import {
   Loader2,
   AlertCircle,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
@@ -69,46 +64,46 @@ interface UserWithRole {
   role_assigned_at: string;
 }
 
-const ROLES: Record<Role, { label: string; description: string; icon: any; color: string }> = {
-  super_admin: {
-    label: "Super Admin",
-    description: "Akses penuh ke semua fitur",
-    icon: Crown,
-    color: "text-yellow-600 bg-yellow-50 border-yellow-200",
-  },
-  admin: {
-    label: "Admin",
-    description: "Manage konten dan user",
-    icon: Shield,
-    color: "text-blue-600 bg-blue-50 border-blue-200",
-  },
-  hr: {
-    label: "HR",
-    description: "Manage pelamar & rekrutmen",
-    icon: Users,
-    color: "text-green-600 bg-green-50 border-green-200",
-  },
-  editor: {
-    label: "Editor",
-    description: "Manage konten artikel & proyek",
-    icon: FileText,
-    color: "text-purple-600 bg-purple-50 border-purple-200",
-  },
-  marketing: {
-    label: "Marketing",
-    description: "Manage konten marketing",
-    icon: UserCog,
-    color: "text-orange-600 bg-orange-50 border-orange-200",
-  },
-};
+const ROLES: Record<Role, { label: string; description: string; icon: LucideIcon; color: string }> =
+  {
+    super_admin: {
+      label: "Super Admin",
+      description: "Akses penuh ke semua fitur",
+      icon: Crown,
+      color: "text-yellow-600 bg-yellow-50 border-yellow-200",
+    },
+    admin: {
+      label: "Admin",
+      description: "Manage konten dan user",
+      icon: Shield,
+      color: "text-blue-600 bg-blue-50 border-blue-200",
+    },
+    hr: {
+      label: "HR",
+      description: "Manage pelamar & rekrutmen",
+      icon: Users,
+      color: "text-green-600 bg-green-50 border-green-200",
+    },
+    editor: {
+      label: "Editor",
+      description: "Manage konten artikel & proyek",
+      icon: FileText,
+      color: "text-purple-600 bg-purple-50 border-purple-200",
+    },
+    marketing: {
+      label: "Marketing",
+      description: "Manage konten marketing",
+      icon: UserCog,
+      color: "text-orange-600 bg-orange-50 border-orange-200",
+    },
+  };
 
 function UsersPage() {
   const queryClient = useQueryClient();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<Role>("editor");
-  const [invitePassword, setInvitePassword] = useState("");
-  
+
   // Edit user state
   const [editOpen, setEditOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserWithRole | null>(null);
@@ -119,18 +114,14 @@ function UsersPage() {
   const { data: users, isLoading } = useQuery({
     queryKey: ["admin", "users-with-roles"],
     queryFn: async () => {
-      // Use the database view to get users with roles
-      const { data, error } = await supabase
-        .from("users_with_roles")
-        .select("*")
-        .order("role_assigned_at", { ascending: false });
+      const { data, error } = await supabase.rpc("get_users_with_roles");
 
       if (error) {
         console.error("Error fetching users:", error);
         throw error;
       }
 
-      return data as UserWithRole[];
+      return (data ?? []).filter((user) => user.role) as UserWithRole[];
     },
   });
 
@@ -145,34 +136,11 @@ function UsersPage() {
 
   // Invite user mutation
   const inviteMutation = useMutation({
-    mutationFn: async ({ email, role, password }: { email: string; role: Role; password: string }) => {
-      // 1. Create auth user (requires service role or admin API)
-      // For now, we'll create signup instructions for manual process
-      
-      // Note: In production, you should use Supabase Admin API or Edge Function
-      // to create users server-side with service role key
-      
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
+    mutationFn: async ({ email, role }: { email: string; role: Role }) => {
+      const { error } = await supabase.functions.invoke("invite-admin-user", {
+        body: { email, role },
       });
-
-      if (authError) throw authError;
-      if (!authData.user) throw new Error("Failed to create user");
-
-      // 2. Assign role
-      const { error: roleError } = await supabase
-        .from("user_roles")
-        .insert({
-          user_id: authData.user.id,
-          role,
-        });
-
-      if (roleError) throw roleError;
-
+      if (error) throw error;
       return { email, role };
     },
     onSuccess: (data) => {
@@ -180,7 +148,6 @@ function UsersPage() {
       toast.success(`User ${data.email} berhasil diundang sebagai ${ROLES[data.role].label}`);
       setInviteOpen(false);
       setInviteEmail("");
-      setInvitePassword("");
       setInviteRole("editor");
     },
     onError: (error) => {
@@ -256,20 +223,14 @@ function UsersPage() {
   const handleInvite = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!inviteEmail || !invitePassword) {
-      toast.error("Email dan password wajib diisi");
-      return;
-    }
-
-    if (invitePassword.length < 6) {
-      toast.error("Password minimal 6 karakter");
+    if (!inviteEmail) {
+      toast.error("Email wajib diisi");
       return;
     }
 
     inviteMutation.mutate({
       email: inviteEmail,
       role: inviteRole,
-      password: invitePassword,
     });
   };
 
@@ -294,10 +255,7 @@ function UsersPage() {
 
   return (
     <div>
-      <PageTitle
-        title="Pengguna & Peran"
-        description="Kelola akses dan peran tim admin website"
-      />
+      <PageTitle title="Pengguna & Peran" description="Kelola akses dan peran tim admin website" />
 
       {/* Stats Cards */}
       <div className="grid gap-4 md:grid-cols-5 mb-6">
@@ -375,24 +333,6 @@ function UsersPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="invite-password">
-                  Password Sementara <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="invite-password"
-                  type="password"
-                  placeholder="Minimal 6 karakter"
-                  value={invitePassword}
-                  onChange={(e) => setInvitePassword(e.target.value)}
-                  required
-                  minLength={6}
-                />
-                <p className="text-xs text-muted-foreground">
-                  User akan diminta ganti password saat pertama kali login
-                </p>
-              </div>
-
-              <div className="space-y-2">
                 <Label htmlFor="invite-role">
                   Role <span className="text-destructive">*</span>
                 </Label>
@@ -427,11 +367,7 @@ function UsersPage() {
                 >
                   Batal
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={inviteMutation.isPending}
-                  className="flex-1"
-                >
+                <Button type="submit" disabled={inviteMutation.isPending} className="flex-1">
                   {inviteMutation.isPending ? (
                     <>
                       <Loader2 className="mr-2 size-4 animate-spin" />
@@ -454,9 +390,7 @@ function UsersPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Edit User</DialogTitle>
-              <DialogDescription>
-                Update nama dan role untuk {editingUser?.email}
-              </DialogDescription>
+              <DialogDescription>Update nama dan role untuk {editingUser?.email}</DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleUpdateUser} className="space-y-4">
@@ -589,6 +523,7 @@ function UsersPage() {
                           <Button
                             variant="ghost"
                             size="icon"
+                            aria-label="Ubah pengguna"
                             onClick={() => handleEdit(user)}
                             title="Edit user"
                           >
@@ -597,6 +532,7 @@ function UsersPage() {
                           <Button
                             variant="ghost"
                             size="icon"
+                            aria-label="Hapus pengguna"
                             onClick={() => {
                               if (
                                 confirm(
@@ -665,11 +601,15 @@ function UsersPage() {
             </div>
             <div>
               <strong>Admin:</strong>
-              <p className="text-muted-foreground">Bisa manage konten dan user (kecuali Super Admin)</p>
+              <p className="text-muted-foreground">
+                Bisa manage konten dan user (kecuali Super Admin)
+              </p>
             </div>
             <div>
               <strong>HR:</strong>
-              <p className="text-muted-foreground">Fokus ke recruitment - manage jobs & applicants</p>
+              <p className="text-muted-foreground">
+                Fokus ke recruitment - manage jobs & applicants
+              </p>
             </div>
             <div>
               <strong>Editor:</strong>

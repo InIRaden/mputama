@@ -1,7 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { MapPin, Briefcase, Clock, FileText, Calendar } from "lucide-react";
+import { MapPin, Briefcase, Clock, Calendar } from "lucide-react";
 import { SiteLayout, PageHeader } from "@/components/site/SiteLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,22 +16,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DocumentUploader } from "@/components/site/DocumentUploader";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { listJobs, submitJobApplication, type JobRow } from "@/lib/content.functions";
 
 export const Route = createFileRoute("/careers")({
-  head: () => ({
-    meta: [
-      { title: "Karir — PT Mahesa Pilar Utama" },
-      {
-        name: "description",
-        content:
-          "Bergabung dengan tim profesional MPU. Lowongan engineering, project management, QHSE, dan lainnya.",
-      },
-      { property: "og:title", content: "Karir di MPU" },
-      { property: "og:description", content: "Bangun karier di proyek-proyek strategis nasional." },
-    ],
-  }),
+  loader: () => listJobs(),
   component: CareersPage,
 });
 
@@ -68,7 +56,8 @@ const DOCUMENT_LABELS: Record<string, { label: string; description: string }> = 
 };
 
 function CareersPage() {
-  const [selectedJob, setSelectedJob] = useState<any>(null);
+  const jobs = Route.useLoaderData();
+  const [selectedJob, setSelectedJob] = useState<JobRow | null>(null);
   const [applying, setApplying] = useState(false);
   const [formData, setFormData] = useState({
     full_name: "",
@@ -78,21 +67,6 @@ function CareersPage() {
     years_experience: "",
     cover_letter_text: "",
     documents: {} as Record<string, string>,
-  });
-
-  // Fetch active jobs from database
-  const { data: jobs, isLoading } = useQuery({
-    queryKey: ["jobs-public"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("jobs")
-        .select("*")
-        .eq("status", "published")
-        .order("posted_at", { ascending: false });
-
-      if (error) throw error;
-      return data ?? [];
-    },
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -114,23 +88,22 @@ function CareersPage() {
         );
       }
 
-      // Submit application
-      const { error } = await supabase.from("applicants").insert({
-        job_id: selectedJob.id,
-        full_name: formData.full_name,
-        email: formData.email,
-        phone: formData.phone || null,
-        linkedin_url: formData.linkedin_url || null,
-        years_experience: formData.years_experience ? parseInt(formData.years_experience) : null,
-        cover_letter: formData.cover_letter_text || null,
-        documents: formData.documents,
-        stage: "new",
+      await submitJobApplication({
+        data: {
+          job_id: selectedJob.id,
+          full_name: formData.full_name,
+          email: formData.email,
+          phone: formData.phone || undefined,
+          linkedin_url: formData.linkedin_url || undefined,
+          years_experience: formData.years_experience
+            ? parseInt(formData.years_experience, 10)
+            : undefined,
+          cover_letter: formData.cover_letter_text || undefined,
+          documents: formData.documents,
+        },
       });
 
-      if (error) throw error;
-
       toast.success("Lamaran berhasil terkirim!");
-      toast.info("Tim HR kami akan menghubungi Anda segera");
 
       // Reset form
       setFormData({
@@ -165,8 +138,8 @@ function CareersPage() {
     <SiteLayout>
       <PageHeader
         eyebrow="Karir"
-        title="Bangun karier di proyek strategis nasional."
-        description="Kami mencari profesional yang berani membangun, berinovasi, dan menjunjung tinggi mutu serta keselamatan."
+        title="Temukan peluang karier bersama kami."
+        description="Lihat posisi yang sedang dibuka dan kirimkan lamaran melalui formulir yang tersedia."
       />
 
       <section className="section-y">
@@ -174,25 +147,11 @@ function CareersPage() {
           <div className="flex items-end justify-between">
             <div>
               <span className="eyebrow">Lowongan Aktif</span>
-              <h2 className="mt-3 text-3xl font-bold">
-                {isLoading ? "..." : `${jobs?.length || 0} posisi terbuka`}
-              </h2>
+              <h2 className="mt-3 text-3xl font-bold">{`${jobs.length} posisi terbuka`}</h2>
             </div>
           </div>
 
-          {isLoading ? (
-            <div className="mt-8 space-y-3">
-              {[1, 2, 3].map((i) => (
-                <Card key={i} className="animate-pulse">
-                  <CardContent className="p-6">
-                    <div className="h-6 w-1/3 bg-muted rounded" />
-                    <div className="mt-2 h-4 w-2/3 bg-muted rounded" />
-                    <div className="mt-4 h-4 w-1/2 bg-muted rounded" />
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : jobs && jobs.length > 0 ? (
+          {jobs.length > 0 ? (
             <div className="mt-8 space-y-3">
               {jobs.map((job) => (
                 <Card key={job.id} className="border-border/60 transition hover:border-accent">
@@ -252,40 +211,6 @@ function CareersPage() {
               </p>
             </div>
           )}
-        </div>
-      </section>
-
-      <section className="section-y bg-surface">
-        <div className="container-page">
-          <div className="max-w-2xl">
-            <span className="eyebrow">Mengapa MPU</span>
-            <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-              Tempat berkarya bagi profesional terbaik.
-            </h2>
-          </div>
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {[
-              {
-                title: "Proyek Berskala Nasional",
-                desc: "Terlibat dalam proyek tol, EPC, dan gedung pencakar langit.",
-              },
-              {
-                title: "Pengembangan SDM",
-                desc: "Sertifikasi profesional, training internal, dan jenjang karir jelas.",
-              },
-              {
-                title: "Kultur Keselamatan",
-                desc: "QHSE sebagai prioritas — zero harm budaya kerja kami.",
-              },
-            ].map((x) => (
-              <Card key={x.title} className="border-border/60">
-                <CardContent className="p-7">
-                  <h3 className="text-lg font-bold">{x.title}</h3>
-                  <p className="mt-2 text-muted-foreground">{x.desc}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
         </div>
       </section>
 

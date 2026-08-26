@@ -3,23 +3,54 @@ import { ArrowLeft, Calendar, MapPin, Briefcase, DollarSign } from "lucide-react
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { PROJECTS } from "@/lib/site-data";
+import { ContentImage } from "@/components/site/ContentImage";
+import { getPageSeo, getProjectBySlug } from "@/lib/content.functions";
+import { safePublicUrl } from "@/lib/safe-url";
 
 export const Route = createFileRoute("/projects/$slug")({
-  loader: ({ params }) => {
-    const project = PROJECTS.find((p) => p.slug === params.slug);
+  loader: async ({ params }) => {
+    const [project, seo] = await Promise.all([
+      getProjectBySlug({ data: { slug: params.slug } }),
+      getPageSeo({ data: { path: `/projects/${params.slug}` } }),
+    ]);
     if (!project) throw notFound();
-    return { project };
+    return { project, seo };
   },
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
-          { title: `${loaderData.project.name} — MPU` },
-          { name: "description", content: loaderData.project.description },
-          { property: "og:title", content: loaderData.project.name },
-          { property: "og:description", content: loaderData.project.description },
-          { property: "og:image", content: loaderData.project.image },
-          { name: "twitter:image", content: loaderData.project.image },
+          { title: loaderData.seo?.title || `${loaderData.project.name} — MPU` },
+          {
+            name: "description",
+            content: loaderData.seo?.description || loaderData.project.description,
+          },
+          { property: "og:title", content: loaderData.seo?.title || loaderData.project.name },
+          {
+            property: "og:description",
+            content: loaderData.seo?.description || loaderData.project.description,
+          },
+          ...(loaderData.seo?.keywords
+            ? [{ name: "keywords", content: loaderData.seo.keywords }]
+            : []),
+          ...(loaderData.seo?.no_index ? [{ name: "robots", content: "noindex, nofollow" }] : []),
+          ...(safePublicUrl(loaderData.seo?.og_image_url || loaderData.project.image_url, false)
+            ? [
+                {
+                  property: "og:image",
+                  content: safePublicUrl(
+                    loaderData.seo?.og_image_url || loaderData.project.image_url,
+                    false,
+                  ),
+                },
+                {
+                  name: "twitter:image",
+                  content: safePublicUrl(
+                    loaderData.seo?.og_image_url || loaderData.project.image_url,
+                    false,
+                  ),
+                },
+              ]
+            : []),
         ]
       : [],
   }),
@@ -41,8 +72,8 @@ function ProjectDetail() {
   return (
     <SiteLayout>
       <section className="relative isolate">
-        <img
-          src={project.image}
+        <ContentImage
+          src={project.image_url}
           alt={project.name}
           width={1920}
           height={1080}
@@ -56,36 +87,41 @@ function ProjectDetail() {
           <h1 className="mt-4 text-3xl font-bold md:text-5xl lg:text-6xl max-w-4xl">
             {project.name}
           </h1>
-          <p className="mt-3 max-w-2xl opacity-85">{project.location}</p>
+          {project.location && <p className="mt-3 max-w-2xl opacity-85">{project.location}</p>}
         </div>
       </section>
 
       <section className="section-y">
         <div className="container-page grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-8">
-            <h2 className="text-2xl font-bold">Project Overview</h2>
+            <h2 className="text-2xl font-bold">Ringkasan Proyek</h2>
             <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
               {project.description}
             </p>
 
-            <h3 className="mt-10 text-xl font-bold">Scope of Work</h3>
-            <ul className="mt-4 list-disc space-y-2 pl-5 text-muted-foreground">
-              <li>Detail engineering design dan value engineering.</li>
-              <li>Procurement material strategis dan equipment kritis.</li>
-              <li>Eksekusi konstruksi dengan standar QHSE internasional.</li>
-              <li>Testing, commissioning, dan handover.</li>
-            </ul>
+            {project.scope && (
+              <>
+                <h3 className="mt-10 text-xl font-bold">Lingkup Pekerjaan</h3>
+                <p className="mt-4 whitespace-pre-line leading-relaxed text-muted-foreground">
+                  {project.scope}
+                </p>
+              </>
+            )}
           </div>
           <aside className="lg:col-span-4">
             <div className="rounded-lg border border-border bg-surface p-6">
               <h3 className="text-sm font-semibold uppercase tracking-wider text-accent">
-                Project Facts
+                Informasi Proyek
               </h3>
               <dl className="mt-5 space-y-4 text-sm">
-                <Fact icon={Briefcase} label="Klien" value={project.client} />
-                <Fact icon={MapPin} label="Lokasi" value={project.location} />
-                <Fact icon={Calendar} label="Tahun Selesai" value={String(project.year)} />
-                <Fact icon={DollarSign} label="Nilai Proyek" value={project.value} />
+                {project.client && <Fact icon={Briefcase} label="Klien" value={project.client} />}
+                {project.location && <Fact icon={MapPin} label="Lokasi" value={project.location} />}
+                {project.year && (
+                  <Fact icon={Calendar} label="Tahun Selesai" value={String(project.year)} />
+                )}
+                {project.value && (
+                  <Fact icon={DollarSign} label="Nilai Proyek" value={project.value} />
+                )}
               </dl>
             </div>
           </aside>

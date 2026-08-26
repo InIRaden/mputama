@@ -2,28 +2,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { SiteLayout, PageHeader } from "@/components/site/SiteLayout";
 import { Card, CardContent } from "@/components/ui/card";
-import { SERVICES } from "@/lib/site-data";
+import { listServices } from "@/lib/content.functions";
 
 export const Route = createFileRoute("/services/")({
-  head: () => ({
-    meta: [
-      { title: "Layanan — PT Mahesa Pilar Utama" },
-      {
-        name: "description",
-        content:
-          "Konstruksi, infrastruktur, EPC, industrial services, procurement, dan project management consultancy.",
-      },
-      { property: "og:title", content: "Layanan MPU" },
-      {
-        property: "og:description",
-        content: "Solusi rekayasa end-to-end untuk pembangunan Indonesia.",
-      },
-    ],
-  }),
+  loader: () => listServices(),
   component: ServicesPage,
 });
 
 function ServicesPage() {
+  const services = Route.useLoaderData();
   return (
     <SiteLayout>
       <PageHeader
@@ -33,12 +20,12 @@ function ServicesPage() {
       />
       <section className="section-y">
         <div className="container-page grid gap-6 md:grid-cols-2">
-          {SERVICES.map((s) => (
+          {services.map((s) => (
             <Link key={s.slug} to="/services/$slug" params={{ slug: s.slug }}>
               <Card className="group h-full border-border/60 transition hover:border-accent hover:shadow-[var(--shadow-card)]">
                 <CardContent className="p-8">
                   <h3 className="text-xl font-bold group-hover:text-accent">{s.title}</h3>
-                  <p className="mt-3 text-muted-foreground">{s.description}</p>
+                  <p className="mt-3 text-muted-foreground">{s.short_description}</p>
                   <div className="mt-5 flex flex-wrap gap-2">
                     {s.capabilities.map((c) => (
                       <span
@@ -57,6 +44,12 @@ function ServicesPage() {
             </Link>
           ))}
         </div>
+        {services.length === 0 && (
+          <div className="container-page py-8 text-center text-muted-foreground">
+            Informasi layanan sedang diperbarui. Silakan hubungi kami untuk mendiskusikan kebutuhan
+            Anda.
+          </div>
+        )}
       </section>
     </SiteLayout>
   );

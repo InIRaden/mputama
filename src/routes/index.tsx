@@ -13,26 +13,13 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ContentImage } from "@/components/site/ContentImage";
 import { getHomeData } from "@/lib/content.functions";
+import { safePublicUrl } from "@/lib/safe-url";
 import heroImage from "@/assets/hero-construction.jpg";
 
 export const Route = createFileRoute("/")({
   loader: () => getHomeData(),
-  head: () => ({
-    meta: [
-      { title: "PT Mahesa Pilar Utama — Membangun Pilar Kekuatan Bangsa" },
-      {
-        name: "description",
-        content:
-          "Penyedia jasa konstruksi, infrastruktur, EPC, dan manajemen proyek di Indonesia.",
-      },
-      { property: "og:title", content: "PT Mahesa Pilar Utama" },
-      {
-        property: "og:description",
-        content: "Construction · Infrastructure · Engineering · Procurement · Project Management.",
-      },
-    ],
-  }),
   component: HomePage,
 });
 
@@ -46,17 +33,22 @@ const SERVICE_ICONS: Record<string, typeof Building2> = {
 };
 
 function HomePage() {
-  const { services, projects, articles, testimonials, partners, stats } =
+  const { services, projects, articles, testimonials, partners, stats, settings, banner } =
     Route.useLoaderData();
   const featured = projects.filter((p) => p.featured);
+  const heroTitle = banner?.title || settings.hero_title;
+  const heroDescription = banner?.subtitle || settings.hero_description;
+  const primaryLabel = banner?.cta_label || settings.hero_primary_label;
+  const primaryUrl = safePublicUrl(banner?.cta_url || settings.hero_primary_url) || "/services";
+  const secondaryUrl = safePublicUrl(settings.hero_secondary_url) || "/contact";
 
   return (
     <SiteLayout>
       {/* HERO */}
       <section className="relative isolate overflow-hidden">
-        <img
-          src={heroImage}
-          alt="Mega construction site at golden hour"
+        <ContentImage
+          src={banner?.image_url || heroImage}
+          alt={heroTitle}
           width={1920}
           height={1080}
           className="absolute inset-0 size-full object-cover"
@@ -65,15 +57,12 @@ function HomePage() {
         <div className="absolute inset-0 bg-hero-overlay" />
         <div className="relative container-page flex min-h-[78vh] flex-col justify-end py-20 text-primary-foreground md:min-h-[88vh] md:py-28">
           <div className="max-w-3xl">
-            <span className="eyebrow">Construction · Infrastructure · EPC</span>
+            <span className="eyebrow">{settings.hero_eyebrow}</span>
             <h1 className="mt-4 text-4xl font-bold leading-[1.05] md:text-6xl lg:text-7xl">
-              Membangun Pilar
-              <br />
-              Kekuatan Bangsa.
+              {heroTitle}
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed opacity-90 md:text-lg">
-              PT Mahesa Pilar Utama mengeksekusi proyek engineering, konstruksi, dan infrastruktur
-              yang memberikan dampak nyata bagi pembangunan Indonesia.
+              {heroDescription}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button
@@ -81,9 +70,9 @@ function HomePage() {
                 size="lg"
                 className="bg-accent text-accent-foreground hover:bg-accent/90"
               >
-                <Link to="/projects">
-                  Lihat Portfolio <ArrowRight className="ml-1.5 size-4" />
-                </Link>
+                <a href={primaryUrl}>
+                  {primaryLabel} <ArrowRight className="ml-1.5 size-4" />
+                </a>
               </Button>
               <Button
                 asChild
@@ -91,7 +80,7 @@ function HomePage() {
                 variant="outline"
                 className="border-white/30 bg-white/5 text-white hover:bg-white/10 hover:text-white"
               >
-                <Link to="/contact">Konsultasi Proyek</Link>
+                <a href={secondaryUrl}>{settings.hero_secondary_label}</a>
               </Button>
             </div>
           </div>
@@ -120,15 +109,12 @@ function HomePage() {
           <div className="lg:col-span-5">
             <span className="eyebrow">Tentang MPU</span>
             <h2 className="mt-3 text-3xl font-bold leading-tight md:text-4xl">
-              Mitra terpercaya untuk proyek engineering dan infrastruktur nasional.
+              Mitra untuk kebutuhan engineering dan infrastruktur Anda.
             </h2>
           </div>
           <div className="lg:col-span-7">
             <p className="text-base leading-relaxed text-muted-foreground md:text-lg">
-              PT Mahesa Pilar Utama adalah perusahaan jasa konstruksi, infrastruktur, dan EPC yang
-              telah dipercaya menjalankan proyek strategis bagi BUMN dan kementerian. Kami memadukan
-              rekayasa teknik, manajemen proyek berstandar internasional, dan komitmen QHSE untuk
-              menghadirkan nilai berkelanjutan bagi klien dan bangsa.
+              {settings.company_description}
             </p>
             <Button asChild variant="link" className="mt-6 h-auto p-0 text-primary">
               <Link to="/about">
@@ -205,8 +191,8 @@ function HomePage() {
                 <Link key={p.slug} to="/projects/$slug" params={{ slug: p.slug }} className="group">
                   <Card className="h-full overflow-hidden border-border/60 transition hover:shadow-[var(--shadow-card)]">
                     <div className="relative aspect-[4/3] overflow-hidden">
-                      <img
-                        src={p.image_url ?? ""}
+                      <ContentImage
+                        src={p.image_url}
                         alt={p.name}
                         width={1280}
                         height={800}
@@ -219,12 +205,14 @@ function HomePage() {
                     </div>
                     <CardContent className="p-6">
                       <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                        {p.client} · {p.year}
+                        {[p.client, p.year].filter(Boolean).join(" · ")}
                       </div>
                       <h3 className="mt-2 text-lg font-bold leading-snug group-hover:text-accent">
                         {p.name}
                       </h3>
-                      <p className="mt-2 text-sm text-muted-foreground">{p.location}</p>
+                      {p.location && (
+                        <p className="mt-2 text-sm text-muted-foreground">{p.location}</p>
+                      )}
                     </CardContent>
                   </Card>
                 </Link>
@@ -254,8 +242,8 @@ function HomePage() {
                 <Link key={a.slug} to="/news/$slug" params={{ slug: a.slug }} className="group">
                   <Card className="h-full overflow-hidden border-border/60">
                     <div className="aspect-[16/10] overflow-hidden">
-                      <img
-                        src={a.image_url ?? ""}
+                      <ContentImage
+                        src={a.image_url}
                         alt={a.title}
                         width={1280}
                         height={800}
@@ -295,7 +283,7 @@ function HomePage() {
             <div className="text-center">
               <span className="eyebrow">Mitra Strategis</span>
               <h2 className="mt-3 text-2xl font-bold md:text-3xl">
-                Dipercaya oleh pemimpin industri Indonesia.
+                Kolaborasi yang mendukung pekerjaan kami.
               </h2>
             </div>
             <div className="mt-10 grid grid-cols-3 gap-x-6 gap-y-8 sm:grid-cols-4 md:grid-cols-6">
@@ -305,7 +293,11 @@ function HomePage() {
                   className="grid h-16 place-items-center rounded-md border border-border/60 bg-card px-3 text-center text-sm font-semibold text-muted-foreground transition hover:border-accent hover:text-foreground"
                 >
                   {p.logo_url ? (
-                    <img src={p.logo_url} alt={p.name} className="max-h-10 max-w-full object-contain" />
+                    <ContentImage
+                      src={p.logo_url}
+                      alt={p.name}
+                      className="max-h-10 max-w-full object-contain"
+                    />
                   ) : (
                     p.name
                   )}
@@ -334,7 +326,11 @@ function HomePage() {
                   <p className="mt-4 text-sm leading-relaxed opacity-90">"{t.quote}"</p>
                   <div className="mt-6 border-t border-white/10 pt-4">
                     <div className="font-semibold">{t.name}</div>
-                    <div className="text-xs opacity-75">{t.role}</div>
+                    {(t.role || t.company) && (
+                      <div className="text-xs opacity-75">
+                        {[t.role, t.company].filter(Boolean).join(" · ")}
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
@@ -351,11 +347,11 @@ function HomePage() {
               <div className="md:col-span-8">
                 <span className="eyebrow">Konsultasi Proyek</span>
                 <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-                  Punya proyek besar? Mari bicara dengan tim engineering kami.
+                  Mari diskusikan kebutuhan proyek Anda dengan tim kami.
                 </h2>
                 <p className="mt-3 max-w-2xl opacity-85">
-                  Tim ahli MPU siap mendiskusikan kebutuhan konstruksi, EPC, atau infrastruktur Anda
-                  — dari studi kelayakan hingga commissioning.
+                  Sampaikan ruang lingkup, target, dan kebutuhan proyek Anda melalui formulir
+                  kontak.
                 </p>
               </div>
               <div className="md:col-span-4 md:text-right">

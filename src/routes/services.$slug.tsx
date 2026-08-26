@@ -4,21 +4,48 @@ import { SiteLayout, PageHeader } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { SERVICES, PROJECTS } from "@/lib/site-data";
+import { ContentImage } from "@/components/site/ContentImage";
+import { getPageSeo, getServiceBySlug, listProjects } from "@/lib/content.functions";
+import { safePublicUrl } from "@/lib/safe-url";
 
 export const Route = createFileRoute("/services/$slug")({
-  loader: ({ params }) => {
-    const service = SERVICES.find((s) => s.slug === params.slug);
+  loader: async ({ params }) => {
+    const [service, projects, seo] = await Promise.all([
+      getServiceBySlug({ data: { slug: params.slug } }),
+      listProjects(),
+      getPageSeo({ data: { path: `/services/${params.slug}` } }),
+    ]);
     if (!service) throw notFound();
-    return { service };
+    return { service, projects, seo };
   },
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
-          { title: `${loaderData.service.title} — MPU` },
-          { name: "description", content: loaderData.service.short },
-          { property: "og:title", content: `${loaderData.service.title} — MPU` },
-          { property: "og:description", content: loaderData.service.short },
+          { title: loaderData.seo?.title || `${loaderData.service.title} — MPU` },
+          {
+            name: "description",
+            content: loaderData.seo?.description || loaderData.service.short_description,
+          },
+          {
+            property: "og:title",
+            content: loaderData.seo?.title || `${loaderData.service.title} — MPU`,
+          },
+          {
+            property: "og:description",
+            content: loaderData.seo?.description || loaderData.service.short_description,
+          },
+          ...(loaderData.seo?.keywords
+            ? [{ name: "keywords", content: loaderData.seo.keywords }]
+            : []),
+          ...(safePublicUrl(loaderData.seo?.og_image_url, false)
+            ? [
+                {
+                  property: "og:image",
+                  content: safePublicUrl(loaderData.seo?.og_image_url, false),
+                },
+              ]
+            : []),
+          ...(loaderData.seo?.no_index ? [{ name: "robots", content: "noindex, nofollow" }] : []),
         ]
       : [],
   }),
@@ -36,11 +63,13 @@ export const Route = createFileRoute("/services/$slug")({
 });
 
 function ServiceDetail() {
-  const { service } = Route.useLoaderData();
-  const related = PROJECTS.slice(0, 3);
+  const { service, projects } = Route.useLoaderData();
+  const related = projects
+    .filter((project) => project.category.toLowerCase().includes(service.title.toLowerCase()))
+    .slice(0, 3);
   return (
     <SiteLayout>
-      <PageHeader eyebrow="Layanan" title={service.title} description={service.short} />
+      <PageHeader eyebrow="Layanan" title={service.title} description={service.short_description} />
       <section className="section-y">
         <div className="container-page grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-8">
@@ -77,42 +106,44 @@ function ServiceDetail() {
         </div>
       </section>
 
-      <section className="section-y bg-surface">
-        <div className="container-page">
-          <div className="flex items-end justify-between">
-            <h2 className="text-2xl font-bold md:text-3xl">Proyek Terkait</h2>
-            <Link to="/projects" className="text-sm font-semibold text-primary hover:text-accent">
-              Lihat semua →
-            </Link>
-          </div>
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {related.map((p) => (
-              <Link key={p.slug} to="/projects/$slug" params={{ slug: p.slug }} className="group">
-                <Card className="h-full overflow-hidden border-border/60">
-                  <div className="aspect-[4/3] overflow-hidden">
-                    <img
-                      src={p.image}
-                      alt={p.name}
-                      width={1280}
-                      height={800}
-                      loading="lazy"
-                      className="size-full object-cover transition group-hover:scale-105"
-                    />
-                  </div>
-                  <CardContent className="p-5">
-                    <Badge variant="outline" className="border-accent text-accent">
-                      {p.category}
-                    </Badge>
-                    <h3 className="mt-3 font-bold leading-snug group-hover:text-accent">
-                      {p.name}
-                    </h3>
-                  </CardContent>
-                </Card>
+      {related.length > 0 && (
+        <section className="section-y bg-surface">
+          <div className="container-page">
+            <div className="flex items-end justify-between">
+              <h2 className="text-2xl font-bold md:text-3xl">Proyek Terkait</h2>
+              <Link to="/projects" className="text-sm font-semibold text-primary hover:text-accent">
+                Lihat semua →
               </Link>
-            ))}
+            </div>
+            <div className="mt-8 grid gap-6 md:grid-cols-3">
+              {related.map((p) => (
+                <Link key={p.slug} to="/projects/$slug" params={{ slug: p.slug }} className="group">
+                  <Card className="h-full overflow-hidden border-border/60">
+                    <div className="aspect-[4/3] overflow-hidden">
+                      <ContentImage
+                        src={p.image_url}
+                        alt={p.name}
+                        width={1280}
+                        height={800}
+                        loading="lazy"
+                        className="size-full object-cover transition group-hover:scale-105"
+                      />
+                    </div>
+                    <CardContent className="p-5">
+                      <Badge variant="outline" className="border-accent text-accent">
+                        {p.category}
+                      </Badge>
+                      <h3 className="mt-3 font-bold leading-snug group-hover:text-accent">
+                        {p.name}
+                      </h3>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <div className="container-page pb-16">
         <Button asChild variant="ghost">

@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 
 type Tables = Database["public"]["Tables"];
 type ContentStatus = Database["public"]["Enums"]["content_status"];
@@ -302,9 +302,11 @@ export async function getArticleViews(articleId: string) {
 }
 
 export async function incrementArticleViews(articleId: string) {
-  await supabase.rpc("increment", {
-    row_id: articleId,
-  });
+  const views = await getArticleViews(articleId);
+  await supabase
+    .from("articles")
+    .update({ views: views + 1 })
+    .eq("id", articleId);
 }
 
 // =============================================
@@ -317,7 +319,7 @@ export async function getSiteSetting(key: string) {
   return data?.value ?? null;
 }
 
-export async function updateSiteSetting(key: string, value: any) {
+export async function updateSiteSetting(key: string, value: Json) {
   const admin = await isAdmin();
   if (!admin) throw new Error("Unauthorized: Admin access required");
 

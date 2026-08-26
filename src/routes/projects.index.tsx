@@ -5,36 +5,31 @@ import { SiteLayout, PageHeader } from "@/components/site/SiteLayout";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { PROJECTS, PROJECT_CATEGORIES } from "@/lib/site-data";
+import { ContentImage } from "@/components/site/ContentImage";
+import { listProjects } from "@/lib/content.functions";
 
 export const Route = createFileRoute("/projects/")({
-  head: () => ({
-    meta: [
-      { title: "Portfolio Proyek — PT Mahesa Pilar Utama" },
-      {
-        name: "description",
-        content:
-          "Telusuri 240+ proyek strategis MPU di seluruh Indonesia berdasarkan kategori, tahun, dan lokasi.",
-      },
-      { property: "og:title", content: "Portfolio Proyek MPU" },
-      { property: "og:description", content: "Karya yang menggerakkan Indonesia." },
-    ],
-  }),
+  loader: () => listProjects(),
   component: ProjectsPage,
 });
 
 function ProjectsPage() {
-  const [cat, setCat] = useState<(typeof PROJECT_CATEGORIES)[number]>("All");
+  const projects = Route.useLoaderData();
+  const categories = useMemo(
+    () => ["Semua", ...new Set(projects.map((p) => p.category).filter(Boolean))],
+    [projects],
+  );
+  const [cat, setCat] = useState("Semua");
   const [q, setQ] = useState("");
   const filtered = useMemo(
     () =>
-      PROJECTS.filter(
+      projects.filter(
         (p) =>
-          (cat === "All" || p.category === cat) &&
+          (cat === "Semua" || p.category === cat) &&
           (q.trim() === "" ||
             `${p.name} ${p.client} ${p.location}`.toLowerCase().includes(q.toLowerCase())),
       ),
-    [cat, q],
+    [cat, q, projects],
   );
   return (
     <SiteLayout>
@@ -47,10 +42,12 @@ function ProjectsPage() {
         <div className="container-page">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-wrap gap-2">
-              {PROJECT_CATEGORIES.map((c) => (
+              {categories.map((c) => (
                 <button
                   key={c}
                   onClick={() => setCat(c)}
+                  type="button"
+                  aria-pressed={cat === c}
                   className={[
                     "rounded-full border px-4 py-1.5 text-sm font-medium transition",
                     cat === c
@@ -78,8 +75,8 @@ function ProjectsPage() {
               <Link key={p.slug} to="/projects/$slug" params={{ slug: p.slug }} className="group">
                 <Card className="h-full overflow-hidden border-border/60 transition hover:shadow-[var(--shadow-card)]">
                   <div className="relative aspect-[4/3] overflow-hidden">
-                    <img
-                      src={p.image}
+                    <ContentImage
+                      src={p.image_url}
                       alt={p.name}
                       width={1280}
                       height={800}
@@ -92,13 +89,17 @@ function ProjectsPage() {
                   </div>
                   <CardContent className="p-6">
                     <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                      {p.client} · {p.year}
+                      {[p.client, p.year].filter(Boolean).join(" · ")}
                     </div>
                     <h3 className="mt-2 text-lg font-bold leading-snug group-hover:text-accent">
                       {p.name}
                     </h3>
-                    <p className="mt-2 text-sm text-muted-foreground">{p.location}</p>
-                    <p className="mt-3 text-sm font-semibold text-primary">{p.value}</p>
+                    {p.location && (
+                      <p className="mt-2 text-sm text-muted-foreground">{p.location}</p>
+                    )}
+                    {p.value && (
+                      <p className="mt-3 text-sm font-semibold text-primary">{p.value}</p>
+                    )}
                   </CardContent>
                 </Card>
               </Link>

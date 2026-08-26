@@ -46,6 +46,7 @@ export type Database = {
           cover_letter: string | null;
           created_at: string;
           cv_url: string | null;
+          documents: Json | null;
           email: string;
           full_name: string;
           id: string;
@@ -62,6 +63,7 @@ export type Database = {
           cover_letter?: string | null;
           created_at?: string;
           cv_url?: string | null;
+          documents?: Json | null;
           email: string;
           full_name: string;
           id?: string;
@@ -78,6 +80,7 @@ export type Database = {
           cover_letter?: string | null;
           created_at?: string;
           cv_url?: string | null;
+          documents?: Json | null;
           email?: string;
           full_name?: string;
           id?: string;
@@ -241,11 +244,13 @@ export type Database = {
           created_at: string;
           department: string;
           description: string;
+          document_instructions: string | null;
           employment_type: string;
           id: string;
           location: string;
           posted_at: string;
           requirements: string;
+          required_documents: Json | null;
           slug: string;
           status: Database["public"]["Enums"]["content_status"];
           title: string;
@@ -256,11 +261,13 @@ export type Database = {
           created_at?: string;
           department?: string;
           description?: string;
+          document_instructions?: string | null;
           employment_type?: string;
           id?: string;
           location?: string;
           posted_at?: string;
           requirements?: string;
+          required_documents?: Json | null;
           slug: string;
           status?: Database["public"]["Enums"]["content_status"];
           title: string;
@@ -271,11 +278,13 @@ export type Database = {
           created_at?: string;
           department?: string;
           description?: string;
+          document_instructions?: string | null;
           employment_type?: string;
           id?: string;
           location?: string;
           posted_at?: string;
           requirements?: string;
+          required_documents?: Json | null;
           slug?: string;
           status?: Database["public"]["Enums"]["content_status"];
           title?: string;
@@ -630,6 +639,28 @@ export type Database = {
       };
       is_admin: { Args: { _user_id: string }; Returns: boolean };
       is_staff: { Args: { _user_id: string }; Returns: boolean };
+      get_users_with_roles: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          user_id: string;
+          email: string;
+          full_name: string | null;
+          avatar_url: string | null;
+          created_at: string;
+          last_sign_in_at: string | null;
+          email_confirmed_at: string | null;
+          role: Database["public"]["Enums"]["app_role"] | null;
+          role_assigned_at: string | null;
+        }[];
+      };
+      update_user_profile: {
+        Args: { _user_id: string; _full_name?: string; _avatar_url?: string };
+        Returns: Json;
+      };
+      update_user_role: {
+        Args: { _user_id: string; _new_role: string };
+        Returns: Json;
+      };
     };
     Enums: {
       app_role: "super_admin" | "admin" | "editor" | "hr" | "marketing";

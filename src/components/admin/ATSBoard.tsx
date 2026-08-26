@@ -46,6 +46,24 @@ export function ATSBoard() {
   const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
   const [notes, setNotes] = useState("");
 
+  const openDocument = async (path: string) => {
+    if (/^https:\/\//i.test(path)) {
+      window.open(path, "_blank", "noopener,noreferrer");
+      return;
+    }
+    const popup = window.open("", "_blank");
+    const { data, error } = await supabase.storage.from("documents").createSignedUrl(path, 300);
+    if (error || !data?.signedUrl) {
+      popup?.close();
+      toast.error("Dokumen tidak dapat dibuka");
+      return;
+    }
+    if (popup) {
+      popup.opener = null;
+      popup.location.href = data.signedUrl;
+    }
+  };
+
   const { data: applicants, isLoading } = useQuery({
     queryKey: ["applicants"],
     queryFn: async () => {
@@ -257,19 +275,35 @@ export function ATSBoard() {
                       </a>
                     </div>
                   )}
-                  {selectedApplicant.cv_url && (
+                  {selectedApplicant.cv_url && !selectedApplicant.documents && (
                     <div className="flex items-center gap-2">
                       <FileText className="size-4 text-muted-foreground" />
-                      <a
-                        href={selectedApplicant.cv_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => void openDocument(selectedApplicant.cv_url!)}
                         className="text-blue-600 hover:underline flex items-center gap-1"
                       >
                         Download CV <ExternalLink className="size-3" />
-                      </a>
+                      </button>
                     </div>
                   )}
+                  {selectedApplicant.documents &&
+                    typeof selectedApplicant.documents === "object" &&
+                    !Array.isArray(selectedApplicant.documents) &&
+                    Object.entries(selectedApplicant.documents).map(([label, path]) =>
+                      typeof path === "string" && path ? (
+                        <div key={label} className="flex items-center gap-2">
+                          <FileText className="size-4 text-muted-foreground" />
+                          <button
+                            type="button"
+                            onClick={() => void openDocument(path)}
+                            className="flex items-center gap-1 text-blue-600 hover:underline"
+                          >
+                            {label.replaceAll("_", " ")} <ExternalLink className="size-3" />
+                          </button>
+                        </div>
+                      ) : null,
+                    )}
                   <div className="flex items-center gap-2">
                     <Calendar className="size-4 text-muted-foreground" />
                     <span>

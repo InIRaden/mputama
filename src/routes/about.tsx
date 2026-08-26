@@ -1,78 +1,26 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Target, Eye, Award, Users, Building2, ShieldCheck } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 import { SiteLayout, PageHeader } from "@/components/site/SiteLayout";
 import { Card, CardContent } from "@/components/ui/card";
-import { supabase } from "@/integrations/supabase/client";
-import teamImg from "@/assets/about-team.jpg";
+import { getSiteSettings } from "@/lib/content.functions";
+import { ContentImage } from "@/components/site/ContentImage";
 
 export const Route = createFileRoute("/about")({
-  head: () => ({
-    meta: [
-      { title: "Tentang Kami — PT Mahesa Pilar Utama" },
-      {
-        name: "description",
-        content:
-          "Profil, visi misi, kepemimpinan, dan sertifikasi PT Mahesa Pilar Utama — penyedia layanan engineering dan konstruksi nasional.",
-      },
-      { property: "og:title", content: "Tentang PT Mahesa Pilar Utama" },
-      {
-        property: "og:description",
-        content:
-          "Profil, visi misi, kepemimpinan, dan sertifikasi PT Mahesa Pilar Utama — penyedia layanan engineering dan konstruksi nasional.",
-      },
-    ],
-  }),
+  loader: () => getSiteSettings(),
   component: AboutPage,
 });
 
 const VALUE_ICONS = [ShieldCheck, Award, Users, Building2];
 
-const parseJson = <T>(val: unknown, fallback: T): T => {
-  try {
-    if (Array.isArray(val)) return val as T;
-    if (typeof val === "string") return JSON.parse(val);
-    return fallback;
-  } catch {
-    return fallback;
-  }
-};
-
 function AboutPage() {
-  const { data: rawSettings } = useQuery({
-    queryKey: ["site-settings-about"],
-    queryFn: async () => {
-      const { data } = await supabase.from("site_settings").select("key,value");
-      return Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
-    },
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const vision =
-    typeof rawSettings?.company_vision === "string"
-      ? rawSettings.company_vision.replace(/^"|"$/g, "")
-      : "";
-  const mission = parseJson<string[]>(rawSettings?.company_mission, []);
-  const values = parseJson<{ title: string; desc: string }[]>(
-    rawSettings?.company_values,
-    []
-  );
-  const history = parseJson<{ year: string; text: string }[]>(
-    rawSettings?.company_history,
-    []
-  );
-  const leadership = parseJson<{ name: string; role: string }[]>(
-    rawSettings?.company_leadership,
-    []
-  );
-  const certifications = parseJson<{ name: string; desc: string }[]>(
-    rawSettings?.company_certifications,
-    []
-  );
-  const description =
-    typeof rawSettings?.company_description === "string"
-      ? rawSettings.company_description.replace(/^"|"$/g, "")
-      : "";
+  const { settings } = Route.useLoaderData();
+  const vision = settings.company_vision;
+  const mission = settings.company_mission;
+  const values = settings.company_values;
+  const history = settings.company_history;
+  const leadership = settings.company_leadership;
+  const certifications = settings.company_certifications;
+  const description = settings.company_description;
 
   const showVisionMission = vision.length > 0 || mission.length > 0;
 
@@ -90,9 +38,9 @@ function AboutPage() {
       {/* Intro */}
       <section className="section-y">
         <div className="container-page grid gap-12 lg:grid-cols-2 lg:items-center">
-          <img
-            src={teamImg}
-            alt="Engineering team on site"
+          <ContentImage
+            src={settings.about_image_url}
+            alt={`Profil ${settings.company_name}`}
             width={1280}
             height={800}
             loading="lazy"
@@ -101,12 +49,9 @@ function AboutPage() {
           <div>
             <span className="eyebrow">Profil Perusahaan</span>
             <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-              Perusahaan rekayasa nasional dengan jejak proyek strategis.
+              Mengenal {settings.company_name}.
             </h2>
-            <p className="mt-5 text-muted-foreground leading-relaxed">
-              {description ||
-                "PT Mahesa Pilar Utama berkantor pusat di Jakarta dan beroperasi di seluruh wilayah Indonesia. Kami mengintegrasikan kemampuan engineering, procurement, dan construction untuk klien BUMN, kementerian, dan swasta nasional."}
-            </p>
+            <p className="mt-5 text-muted-foreground leading-relaxed">{description}</p>
           </div>
         </div>
       </section>
@@ -151,9 +96,7 @@ function AboutPage() {
           <div className="container-page">
             <div className="max-w-2xl">
               <span className="eyebrow">Nilai Inti</span>
-              <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-                Prinsip yang memandu kami.
-              </h2>
+              <h2 className="mt-3 text-3xl font-bold md:text-4xl">Prinsip yang memandu kami.</h2>
             </div>
             <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {values.map((v, i) => {
@@ -181,9 +124,7 @@ function AboutPage() {
           <div className="container-page">
             <div className="max-w-2xl">
               <span className="eyebrow">Sejarah</span>
-              <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-                Perjalanan kami.
-              </h2>
+              <h2 className="mt-3 text-3xl font-bold md:text-4xl">Perjalanan kami.</h2>
             </div>
             <ol className="mt-10 relative border-s-2 border-accent/30 space-y-8 ps-6">
               {history.map((h) => (
@@ -206,7 +147,9 @@ function AboutPage() {
           <div className="container-page">
             <div className="max-w-2xl">
               <span className="eyebrow">Kepemimpinan</span>
-              <h2 className="mt-3 text-3xl font-bold md:text-4xl">Dewan komisaris &amp; direksi.</h2>
+              <h2 className="mt-3 text-3xl font-bold md:text-4xl">
+                Dewan komisaris &amp; direksi.
+              </h2>
             </div>
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {leadership.map((l) => (

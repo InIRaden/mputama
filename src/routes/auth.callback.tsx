@@ -14,44 +14,31 @@ function AuthCallback() {
   useEffect(() => {
     const handleCallback = async () => {
       try {
-        // Get the hash fragment from URL
+        const query = new URLSearchParams(window.location.search);
+        const code = query.get("code");
+        const isInvite = query.get("invite") === "1";
         const hashParams = new URLSearchParams(window.location.hash.substring(1));
         const accessToken = hashParams.get("access_token");
         const refreshToken = hashParams.get("refresh_token");
-        const type = hashParams.get("type");
 
-        if (accessToken && refreshToken) {
-          // Set the session
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+        } else if (accessToken && refreshToken) {
           const { error } = await supabase.auth.setSession({
             access_token: accessToken,
             refresh_token: refreshToken,
           });
-
           if (error) throw error;
-
-          // Check if this is a new user (signup)
-          if (type === "signup") {
-            toast.success("Akun berhasil dibuat! Selamat datang.");
-          } else {
-            toast.success("Berhasil masuk!");
-          }
-
-          // Redirect to admin
-          navigate({ to: "/admin" });
         } else {
-          // No tokens found, might be email confirmation
           const {
             data: { session },
           } = await supabase.auth.getSession();
-
-          if (session) {
-            toast.success("Email terverifikasi! Selamat datang.");
-            navigate({ to: "/admin" });
-          } else {
-            toast.error("Gagal memverifikasi autentikasi");
-            navigate({ to: "/auth" });
-          }
+          if (!session) throw new Error("Tautan autentikasi tidak valid atau sudah kedaluwarsa.");
         }
+
+        toast.success("Email berhasil diverifikasi.");
+        navigate({ to: isInvite ? "/auth/set-password" : "/admin" });
       } catch (error) {
         console.error("Auth callback error:", error);
         toast.error(error instanceof Error ? error.message : "Terjadi kesalahan saat autentikasi");
