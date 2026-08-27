@@ -534,11 +534,13 @@ export const submitContactMessage = createServerFn({ method: "POST" })
     }
     const db = createPublicClient();
     const { isSpam: _isSpam, ...message } = data;
-    const { error } = await db.from("contacts").insert({
-      ...message,
-      status: "new",
-      handled_by: null,
-      internal_note: null,
+    const { error } = await db.rpc("submit_contact_message", {
+      p_name: message.name,
+      p_email: message.email,
+      p_phone: message.phone || null,
+      p_company: message.company || null,
+      p_subject: message.subject || "General Inquiry",
+      p_message: message.message,
     });
     if (error) {
       console.error("Contact insert failed", {
