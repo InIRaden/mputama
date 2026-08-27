@@ -41,7 +41,7 @@ function ContactPage() {
           company: (formData.get("company") as string) || undefined,
           subject: formData.get("subject") as string,
           message: formData.get("message") as string,
-          contact_fax: (formData.get("contact_fax") as string) || undefined,
+          website: (formData.get("website") as string) || undefined,
         },
       });
 
@@ -123,13 +123,8 @@ function ContactPage() {
                   </div>
                   <Field label="Subjek" name="subject" required />
                   <div className="hidden" aria-hidden="true">
-                    <Label htmlFor="contact_fax">Fax</Label>
-                    <Input
-                      id="contact_fax"
-                      name="contact_fax"
-                      tabIndex={-1}
-                      autoComplete="new-password"
-                    />
+                    <Label htmlFor="website">Website</Label>
+                    <Input id="website" name="website" tabIndex={-1} autoComplete="off" />
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="message">Pesan</Label>

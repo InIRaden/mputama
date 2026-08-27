@@ -111,8 +111,6 @@ export function ResourceManager({
 
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["admin", table],
-    refetchInterval: table === "contacts" ? 15_000 : false,
-    refetchOnWindowFocus: "always",
     queryFn: async () => {
       const { data, error } = await db
         .from(table)

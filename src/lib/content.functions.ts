@@ -508,7 +508,6 @@ export const submitContactMessage = createServerFn({ method: "POST" })
       company?: string;
       subject?: string;
       message: string;
-      contact_fax?: string;
       website?: string;
     }) => {
       const clean = (v: string | undefined, max: number) => (v ?? "").trim().slice(0, max);
@@ -524,7 +523,7 @@ export const submitContactMessage = createServerFn({ method: "POST" })
         phone: clean(d.phone, 40),
         company: clean(d.company, 160),
         subject: clean(d.subject || "General Inquiry", 200),
-        isSpam: Boolean(clean(d.contact_fax ?? d.website, 200)),
+        isSpam: Boolean(clean(d.website, 200)),
       };
     },
   )
@@ -534,22 +533,8 @@ export const submitContactMessage = createServerFn({ method: "POST" })
     }
     const db = createPublicClient();
     const { isSpam: _isSpam, ...message } = data;
-    const { error } = await db.rpc("submit_contact_message", {
-      p_name: message.name,
-      p_email: message.email,
-      p_phone: message.phone || null,
-      p_company: message.company || null,
-      p_subject: message.subject || "General Inquiry",
-      p_message: message.message,
-    });
-    if (error) {
-      console.error("Contact insert failed", {
-        code: error.code,
-        message: error.message,
-        details: error.details,
-      });
-      throw new Error("Gagal mengirim pesan. Silakan coba lagi.");
-    }
+    const { error } = await db.from("contacts").insert(message);
+    if (error) throw new Error("Gagal mengirim pesan. Silakan coba lagi.");
     // Note: Email notification will be triggered automatically via database trigger
     return { ok: true, message: "Pesan Anda telah terkirim. Kami akan menghubungi Anda segera." };
   });
