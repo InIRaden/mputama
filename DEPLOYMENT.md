@@ -77,16 +77,16 @@ Di Vercel project settings → Environment Variables, tambahkan:
 
 ```env
 # Supabase
-SUPABASE_URL=https://syajhwfnxhkcceufdwst.supabase.co
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_V9kVXrG6rjqK0lQ5MG8kew_wQSfRIJi
-SUPABASE_SECRET_KEY=sb_secret_0QM3L...
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
 
 # Vite (untuk client-side)
-VITE_SUPABASE_URL=https://syajhwfnxhkcceufdwst.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_V9kVXrG6rjqK0lQ5MG8kew_wQSfRIJi
+VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 
 # Database Connection (optional, untuk direct connection jika diperlukan)
-DATABASE_URL=postgresql://postgres:Mahesa Pilar Utama8@db.syajhwfnxhkcceufdwst.supabase.co:5432/postgres
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
 ```
 
 ### C. Build Settings
@@ -95,10 +95,15 @@ Vercel akan auto-detect, tapi verify settings:
 
 ```
 Framework Preset: Other
-Build Command: bun run build
-Output Directory: .output/public
-Install Command: bun install
+Build Command: npm run build
+Output Directory: kosongkan (jangan isi .output/public atau dist)
+Install Command: npm ci
+Node.js Version: 22.x
 ```
+
+Nitro akan menghasilkan `.vercel/output` menggunakan Vercel Build Output API. Jangan mengatur
+Output Directory manual karena hal tersebut dapat membuat fungsi SSR tidak ikut ter-deploy dan
+seluruh route berakhir 404.
 
 ### D. Deploy
 

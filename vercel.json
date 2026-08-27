@@ -1,6 +1,7 @@
 {
-  "buildCommand": "bun run build",
-  "installCommand": "bun install",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "installCommand": "npm ci",
   "framework": null,
-  "devCommand": "bun run dev"
+  "devCommand": "npm run dev"
 }

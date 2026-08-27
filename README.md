@@ -81,7 +81,7 @@ cd mputama
 ### 2. Install Dependencies
 
 ```bash
-bun install
+npm ci
 ```
 
 ### 3. Environment Variables
@@ -90,16 +90,16 @@ Copy `.env.example` ke `.env` dan update dengan credentials Anda:
 
 ```env
 # Supabase Configuration
-SUPABASE_URL=https://syajhwfnxhkcceufdwst.supabase.co
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_V9kVXrG6rjqK0lQ5MG8kew_wQSfRIJi
-SUPABASE_SECRET_KEY=sb_secret_0QM3L...
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
 
 # Vite Environment Variables
-VITE_SUPABASE_URL=https://syajhwfnxhkcceufdwst.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_V9kVXrG6rjqK0lQ5MG8kew_wQSfRIJi
+VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 
-# Database Connection
-DATABASE_URL=postgresql://postgres:password@db.syajhwfnxhkcceufdwst.supabase.co:5432/postgres
+# Database Connection (opsional, hanya untuk CLI/migration)
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
 ```
 
 ### 4. Setup Supabase Database
@@ -134,21 +134,21 @@ VALUES ('USER_ID', 'super_admin');
 ### Run Development Server
 
 ```bash
-bun run dev
+npm run dev
 ```
 
-Website akan berjalan di `http://localhost:5173`
+Website akan berjalan di `http://localhost:3000`
 
 ### Build for Production
 
 ```bash
-bun run build
+npm run build
 ```
 
 ### Preview Production Build
 
 ```bash
-bun run start
+npm run preview
 ```
 
 ## 📁 Project Structure

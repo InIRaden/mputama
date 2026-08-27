@@ -558,8 +558,8 @@ Expected Metrics:
 
 ```bash
 # Check bundle size
-bun run build
-# Look at .output/public/_build/
+npm run build
+# Lihat hasil build di .vercel/output/static/assets/
 
 Expected:
 ✅ Main bundle < 200KB (gzipped)
@@ -737,11 +737,11 @@ echo "✓ Testing database connection..."
 
 # 3. Run build
 echo "✓ Building project..."
-bun run build
+npm run build
 
 # 4. Check bundle size
 echo "✓ Checking bundle size..."
-du -sh .output/public/_build/
+du -sh .vercel/output/static/assets/
 
 # 5. Run Lighthouse (if installed)
 if command -v lighthouse &> /dev/null; then

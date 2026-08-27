@@ -5,7 +5,17 @@ import { nitro } from "nitro/vite";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [tanstackStart(), nitro(), react(), tailwindcss()],
+  // Use Vercel's Build Output API explicitly. Relying on local auto-detection
+  // can produce the generic node-server output and leave Vercel with no route.
+  plugins: [
+    tanstackStart(),
+    nitro({
+      preset: "vercel",
+      vercel: { functions: { runtime: "nodejs22.x" } },
+    }),
+    react(),
+    tailwindcss(),
+  ],
 
   resolve: {
     tsconfigPaths: true,
