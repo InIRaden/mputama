@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { MapPin, Briefcase, Clock, Calendar } from "lucide-react";
+import { MapPin, Briefcase, Clock, Calendar, ShieldCheck, BookOpen, Users } from "lucide-react";
 import { SiteLayout, PageHeader } from "@/components/site/SiteLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { DocumentUploader } from "@/components/site/DocumentUploader";
 import { toast } from "sonner";
 import { listJobs, submitJobApplication, type JobRow } from "@/lib/content.functions";
+import { ContentImage } from "@/components/site/ContentImage";
+import { careersTrainingImage } from "@/lib/content-visuals";
 
 export const Route = createFileRoute("/careers")({
   loader: () => listJobs(),
@@ -138,9 +140,57 @@ function CareersPage() {
     <SiteLayout>
       <PageHeader
         eyebrow="Karir"
-        title="Temukan peluang karier bersama kami."
-        description="Lihat posisi yang sedang dibuka dan kirimkan lamaran melalui formulir yang tersedia."
+        title="Bertumbuh bersama budaya kerja yang aman dan profesional."
+        description="Informasi rekrutmen hanya dipublikasikan melalui halaman ini ketika posisi resmi tersedia."
       />
+
+      <section className="section-y bg-surface">
+        <div className="container-page grid gap-10 lg:grid-cols-2 lg:items-center">
+          <ContentImage
+            src={careersTrainingImage}
+            alt="Ilustrasi pembelajaran dan kerja sama tim"
+            width={1280}
+            height={800}
+            className="aspect-[16/10] w-full rounded-xl object-cover shadow-[var(--shadow-card)]"
+          />
+          <div>
+            <span className="eyebrow">Budaya yang Kami Bangun</span>
+            <h2 className="mt-3 text-3xl font-bold">Prinsip kerja untuk tumbuh bersama.</h2>
+            <div className="mt-7 grid gap-4">
+              {[
+                {
+                  icon: ShieldCheck,
+                  title: "Keselamatan",
+                  text: "Menempatkan keselamatan sebagai dasar perencanaan dan pelaksanaan pekerjaan.",
+                },
+                {
+                  icon: BookOpen,
+                  title: "Pembelajaran",
+                  text: "Mendorong peningkatan kompetensi sesuai kebutuhan peran dan perkembangan teknologi.",
+                },
+                {
+                  icon: Users,
+                  title: "Kolaborasi",
+                  text: "Membangun komunikasi yang jelas, saling menghargai, dan bertanggung jawab.",
+                },
+              ].map(({ icon: Icon, title, text }) => (
+                <div
+                  key={title}
+                  className="flex gap-4 rounded-lg border border-border bg-background p-4"
+                >
+                  <div className="grid size-10 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
+                    <Icon className="size-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold">{title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className="section-y">
         <div className="container-page">
@@ -207,7 +257,8 @@ function CareersPage() {
           ) : (
             <div className="mt-8 text-center py-12">
               <p className="text-muted-foreground">
-                Saat ini tidak ada lowongan aktif. Silakan cek kembali nanti.
+                Belum ada lowongan yang tersedia saat ini. Informasi resmi akan dipublikasikan di
+                halaman ini.
               </p>
             </div>
           )}

@@ -2,7 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { SiteLayout, PageHeader } from "@/components/site/SiteLayout";
 import { Card, CardContent } from "@/components/ui/card";
+import { ContentImage } from "@/components/site/ContentImage";
 import { listServices } from "@/lib/content.functions";
+import { serviceVisual } from "@/lib/content-visuals";
 
 export const Route = createFileRoute("/services/")({
   loader: () => listServices(),
@@ -15,14 +17,24 @@ function ServicesPage() {
     <SiteLayout>
       <PageHeader
         eyebrow="Layanan"
-        title="Solusi rekayasa end-to-end."
-        description="Dari pra-studi hingga commissioning — MPU menyediakan kapabilitas terintegrasi untuk proyek skala nasional."
+        title="Pemasangan jaringan listrik dan layanan pendukung."
+        description="Pemasangan jaringan listrik menjadi layanan utama kami, didukung ruang lingkup usaha lain yang dikembangkan sesuai kesiapan, perizinan, dan kebutuhan pelanggan."
       />
       <section className="section-y">
         <div className="container-page grid gap-6 md:grid-cols-2">
           {services.map((s) => (
             <Link key={s.slug} to="/services/$slug" params={{ slug: s.slug }}>
-              <Card className="group h-full border-border/60 transition hover:border-accent hover:shadow-[var(--shadow-card)]">
+              <Card className="group h-full overflow-hidden border-border/60 transition hover:border-accent hover:shadow-[var(--shadow-card)]">
+                <div className="aspect-[16/9] overflow-hidden">
+                  <ContentImage
+                    src={serviceVisual(s.slug, s.image_url)}
+                    alt={`Ilustrasi ${s.title}`}
+                    width={1280}
+                    height={720}
+                    loading="lazy"
+                    className="size-full object-cover transition duration-700 group-hover:scale-105"
+                  />
+                </div>
                 <CardContent className="p-8">
                   <h3 className="text-xl font-bold group-hover:text-accent">{s.title}</h3>
                   <p className="mt-3 text-muted-foreground">{s.short_description}</p>

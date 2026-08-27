@@ -150,7 +150,10 @@ export async function uploadMedia(file: File, folder = "general") {
     })
     .select()
     .single();
-  if (insErr) throw insErr;
+  if (insErr) {
+    await supabase.storage.from("media").remove([path]);
+    throw insErr;
+  }
 
   await logActivity("upload", "media", row.id, file.name);
   return row as Tables["media"]["Row"];

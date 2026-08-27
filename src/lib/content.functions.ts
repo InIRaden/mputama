@@ -147,9 +147,9 @@ export type PageSeo = {
 
 const DEFAULT_SETTINGS: PublicSiteSettings = {
   company_name: "PT Mahesa Pilar Utama",
-  company_tagline: "Engineering · Power Infrastructure · Project Management",
+  company_tagline: "Solusi Andal untuk Instalasi Jaringan Listrik",
   company_description:
-    "PT Mahesa Pilar Utama menyediakan layanan engineering, instalasi listrik, infrastruktur tenaga, pengadaan, dan manajemen proyek.",
+    "PT Mahesa Pilar Utama berfokus pada pemasangan, perbaikan, dan pemeliharaan jaringan listrik untuk bangunan hunian, nonhunian, dan infrastruktur sipil.",
   company_vision: "",
   company_mission: [],
   company_values: [],
@@ -172,14 +172,14 @@ const DEFAULT_SETTINGS: PublicSiteSettings = {
   social_youtube: "",
   site_title: "PT Mahesa Pilar Utama",
   site_description:
-    "Layanan engineering, instalasi listrik, infrastruktur tenaga, pengadaan, dan manajemen proyek.",
+    "Layanan pemasangan, perbaikan, dan pemeliharaan jaringan listrik untuk bangunan hunian, nonhunian, dan infrastruktur sipil.",
   site_keywords: "",
   og_image: "",
   footer_copyright: "",
-  hero_eyebrow: "Engineering · Power Infrastructure",
-  hero_title: "Membangun Infrastruktur yang Andal.",
+  hero_eyebrow: "Pemasangan Jaringan Listrik",
+  hero_title: "Jaringan Listrik yang Aman, Andal, dan Tepat Guna.",
   hero_description:
-    "Solusi engineering, instalasi listrik, pengadaan, dan manajemen proyek untuk kebutuhan perusahaan dan industri.",
+    "Layanan pemasangan, perbaikan, dan pemeliharaan jaringan listrik untuk bangunan hunian, nonhunian, dan infrastruktur sipil.",
   hero_primary_label: "Lihat Layanan",
   hero_primary_url: "/services",
   hero_secondary_label: "Hubungi Kami",
@@ -213,6 +213,12 @@ function asArray<T>(value: unknown): T[] {
   return Array.isArray(decoded) ? (decoded as T[]) : [];
 }
 
+function currentOrLegacy(raw: Record<string, unknown>, key: string, legacyValue: unknown): string {
+  return Object.prototype.hasOwnProperty.call(raw, key)
+    ? asString(raw[key])
+    : asString(legacyValue);
+}
+
 function normalizeSettings(rows: Array<{ key: string; value: unknown }>): {
   settings: PublicSiteSettings;
   stats: StatItem[];
@@ -244,17 +250,17 @@ function normalizeSettings(rows: Array<{ key: string; value: unknown }>): {
     logo_url: asString(raw["logo_url"]),
     about_image_url: asString(raw["about_image_url"]),
     favicon_url: asString(raw["favicon_url"]),
-    contact_email: asString(raw["contact_email"]) || asString(legacyCompany["email"]),
-    contact_phone: asString(raw["contact_phone"]) || asString(legacyCompany["phone"]),
-    contact_address: asString(raw["contact_address"]) || asString(legacyCompany["address"]),
+    contact_email: currentOrLegacy(raw, "contact_email", legacyCompany["email"]),
+    contact_phone: currentOrLegacy(raw, "contact_phone", legacyCompany["phone"]),
+    contact_address: currentOrLegacy(raw, "contact_address", legacyCompany["address"]),
     contact_whatsapp: asString(raw["contact_whatsapp"]),
     maps_embed_url: asString(raw["maps_embed_url"]),
     office_hours: asString(raw["office_hours"]),
     social_facebook: asString(raw["social_facebook"]),
-    social_instagram: asString(raw["social_instagram"]) || asString(legacyCompany["instagram"]),
-    social_linkedin: asString(raw["social_linkedin"]) || asString(legacyCompany["linkedin"]),
+    social_instagram: currentOrLegacy(raw, "social_instagram", legacyCompany["instagram"]),
+    social_linkedin: currentOrLegacy(raw, "social_linkedin", legacyCompany["linkedin"]),
     social_twitter: asString(raw["social_twitter"]),
-    social_youtube: asString(raw["social_youtube"]) || asString(legacyCompany["youtube"]),
+    social_youtube: currentOrLegacy(raw, "social_youtube", legacyCompany["youtube"]),
     site_title: asString(raw["site_title"]) || DEFAULT_SETTINGS.site_title,
     site_description: asString(raw["site_description"]) || DEFAULT_SETTINGS.site_description,
     site_keywords: asString(raw["site_keywords"]),
@@ -502,6 +508,7 @@ export const submitContactMessage = createServerFn({ method: "POST" })
       company?: string;
       subject?: string;
       message: string;
+      contact_fax?: string;
       website?: string;
     }) => {
       const clean = (v: string | undefined, max: number) => (v ?? "").trim().slice(0, max);
@@ -517,7 +524,7 @@ export const submitContactMessage = createServerFn({ method: "POST" })
         phone: clean(d.phone, 40),
         company: clean(d.company, 160),
         subject: clean(d.subject || "General Inquiry", 200),
-        isSpam: Boolean(clean(d.website, 200)),
+        isSpam: Boolean(clean(d.contact_fax ?? d.website, 200)),
       };
     },
   )
@@ -527,8 +534,20 @@ export const submitContactMessage = createServerFn({ method: "POST" })
     }
     const db = createPublicClient();
     const { isSpam: _isSpam, ...message } = data;
-    const { error } = await db.from("contacts").insert(message);
-    if (error) throw new Error("Gagal mengirim pesan. Silakan coba lagi.");
+    const { error } = await db.from("contacts").insert({
+      ...message,
+      status: "new",
+      handled_by: null,
+      internal_note: null,
+    });
+    if (error) {
+      console.error("Contact insert failed", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+      });
+      throw new Error("Gagal mengirim pesan. Silakan coba lagi.");
+    }
     // Note: Email notification will be triggered automatically via database trigger
     return { ok: true, message: "Pesan Anda telah terkirim. Kami akan menghubungi Anda segera." };
   });

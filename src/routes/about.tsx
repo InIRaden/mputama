@@ -4,6 +4,7 @@ import { SiteLayout, PageHeader } from "@/components/site/SiteLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { getSiteSettings } from "@/lib/content.functions";
 import { ContentImage } from "@/components/site/ContentImage";
+import { aboutTeamImage } from "@/lib/content-visuals";
 
 export const Route = createFileRoute("/about")({
   loader: () => getSiteSettings(),
@@ -28,10 +29,10 @@ function AboutPage() {
     <SiteLayout>
       <PageHeader
         eyebrow="Tentang Kami"
-        title="Rekayasa dan konstruksi untuk pembangunan Indonesia."
+        title="Solusi jaringan listrik yang aman dan bertanggung jawab."
         description={
           description ||
-          "PT Mahesa Pilar Utama menyediakan layanan engineering, instalasi listrik, infrastruktur tenaga, pengadaan, dan manajemen proyek."
+          "PT Mahesa Pilar Utama menyediakan layanan pemasangan, perbaikan, dan pemeliharaan jaringan listrik."
         }
       />
 
@@ -39,8 +40,8 @@ function AboutPage() {
       <section className="section-y">
         <div className="container-page grid gap-12 lg:grid-cols-2 lg:items-center">
           <ContentImage
-            src={settings.about_image_url}
-            alt={`Profil ${settings.company_name}`}
+            src={settings.about_image_url || aboutTeamImage}
+            alt={`Ilustrasi tim ${settings.company_name}`}
             width={1280}
             height={800}
             loading="lazy"

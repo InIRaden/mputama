@@ -41,7 +41,7 @@ function ContactPage() {
           company: (formData.get("company") as string) || undefined,
           subject: formData.get("subject") as string,
           message: formData.get("message") as string,
-          website: (formData.get("website") as string) || undefined,
+          contact_fax: (formData.get("contact_fax") as string) || undefined,
         },
       });
 
@@ -67,7 +67,7 @@ function ContactPage() {
       <PageHeader
         eyebrow="Kontak"
         title="Mari diskusikan proyek Anda."
-        description="Tim engineering MPU siap membantu konsultasi proyek konstruksi, infrastruktur, dan EPC."
+        description="Sampaikan kebutuhan pemasangan, perbaikan, atau pemeliharaan jaringan listrik kepada tim kami."
       />
 
       <section className="section-y">
@@ -123,8 +123,13 @@ function ContactPage() {
                   </div>
                   <Field label="Subjek" name="subject" required />
                   <div className="hidden" aria-hidden="true">
-                    <Label htmlFor="website">Website</Label>
-                    <Input id="website" name="website" tabIndex={-1} autoComplete="off" />
+                    <Label htmlFor="contact_fax">Fax</Label>
+                    <Input
+                      id="contact_fax"
+                      name="contact_fax"
+                      tabIndex={-1}
+                      autoComplete="new-password"
+                    />
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="message">Pesan</Label>

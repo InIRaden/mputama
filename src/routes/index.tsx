@@ -1,13 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  BatteryCharging,
   Building2,
   Construction,
-  Factory,
-  HardHat,
-  Settings2,
-  ShoppingCart,
   Quote,
+  Code2,
+  Package,
+  Radio,
+  SolarPanel,
+  Truck,
+  Users,
+  Wrench,
+  Zap,
 } from "lucide-react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
@@ -16,7 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { ContentImage } from "@/components/site/ContentImage";
 import { getHomeData } from "@/lib/content.functions";
 import { safePublicUrl } from "@/lib/safe-url";
-import heroImage from "@/assets/hero-construction.jpg";
+import { articleVisual, heroElectricalImage, projectVisual } from "@/lib/content-visuals";
 
 export const Route = createFileRoute("/")({
   loader: () => getHomeData(),
@@ -24,12 +29,19 @@ export const Route = createFileRoute("/")({
 });
 
 const SERVICE_ICONS: Record<string, typeof Building2> = {
-  construction: Building2,
-  infrastructure: Construction,
-  engineering: Factory,
-  "industrial-services": Settings2,
-  "project-management": HardHat,
-  procurement: ShoppingCart,
+  "pemasangan-jaringan-listrik-bangunan": Building2,
+  "perbaikan-pemeliharaan-jaringan-listrik": Wrench,
+  "instalasi-listrik-tegangan-rendah": Zap,
+  "sistem-fotovoltaik": SolarPanel,
+  "penyimpanan-daya-pengisi-daya-listrik": BatteryCharging,
+  "jaringan-listrik-infrastruktur-sipil": Construction,
+  "aktivitas-arsitektural-manajemen-konstruksi": Building2,
+  "pemasangan-jaringan-telekomunikasi": Radio,
+  "konstruksi-renovasi-gedung": Construction,
+  "pengadaan-perdagangan-besar": Package,
+  "aktivitas-kurir-pengiriman": Truck,
+  "penyediaan-tenaga-kerja-sdm": Users,
+  "pengembangan-perangkat-lunak": Code2,
 };
 
 function HomePage() {
@@ -47,7 +59,7 @@ function HomePage() {
       {/* HERO */}
       <section className="relative isolate overflow-hidden">
         <ContentImage
-          src={banner?.image_url || heroImage}
+          src={banner?.image_url || heroElectricalImage}
           alt={heroTitle}
           width={1920}
           height={1080}
@@ -109,7 +121,7 @@ function HomePage() {
           <div className="lg:col-span-5">
             <span className="eyebrow">Tentang MPU</span>
             <h2 className="mt-3 text-3xl font-bold leading-tight md:text-4xl">
-              Mitra untuk kebutuhan engineering dan infrastruktur Anda.
+              Mitra untuk kebutuhan instalasi jaringan listrik Anda.
             </h2>
           </div>
           <div className="lg:col-span-7">
@@ -133,7 +145,7 @@ function HomePage() {
               <div className="max-w-2xl">
                 <span className="eyebrow">Layanan Inti</span>
                 <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-                  Solusi rekayasa end-to-end untuk pembangunan Indonesia.
+                  Pemasangan jaringan listrik dan layanan pendukung sesuai kebutuhan Anda.
                 </h2>
               </div>
               <Button asChild variant="outline">
@@ -192,7 +204,7 @@ function HomePage() {
                   <Card className="h-full overflow-hidden border-border/60 transition hover:shadow-[var(--shadow-card)]">
                     <div className="relative aspect-[4/3] overflow-hidden">
                       <ContentImage
-                        src={p.image_url}
+                        src={projectVisual(p.slug, p.image_url)}
                         alt={p.name}
                         width={1280}
                         height={800}
@@ -228,8 +240,8 @@ function HomePage() {
           <div className="container-page">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <span className="eyebrow">Berita Terbaru</span>
-                <h2 className="mt-3 text-3xl font-bold md:text-4xl">Kabar dari MPU.</h2>
+                <span className="eyebrow">Wawasan Terbaru</span>
+                <h2 className="mt-3 text-3xl font-bold md:text-4xl">Informasi praktis dari MPU.</h2>
               </div>
               <Button asChild variant="outline">
                 <Link to="/news">
@@ -243,7 +255,7 @@ function HomePage() {
                   <Card className="h-full overflow-hidden border-border/60">
                     <div className="aspect-[16/10] overflow-hidden">
                       <ContentImage
-                        src={a.image_url}
+                        src={articleVisual(a.slug, a.image_url)}
                         alt={a.title}
                         width={1280}
                         height={800}

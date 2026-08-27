@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ContentImage } from "@/components/site/ContentImage";
+import { RichContent } from "@/components/site/RichContent";
 import { getPageSeo, getServiceBySlug, listProjects } from "@/lib/content.functions";
+import { projectVisual, serviceVisual } from "@/lib/content-visuals";
 import { safePublicUrl } from "@/lib/safe-url";
 
 export const Route = createFileRoute("/services/$slug")({
@@ -73,7 +75,17 @@ function ServiceDetail() {
       <section className="section-y">
         <div className="container-page grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-8">
-            <p className="text-lg leading-relaxed text-muted-foreground">{service.description}</p>
+            <ContentImage
+              src={serviceVisual(service.slug, service.image_url)}
+              alt={`Ilustrasi ${service.title}`}
+              width={1280}
+              height={720}
+              className="mb-8 aspect-video w-full rounded-xl object-cover shadow-[var(--shadow-card)]"
+            />
+            <RichContent
+              value={service.description}
+              className="text-lg leading-relaxed text-muted-foreground"
+            />
             <h3 className="mt-10 text-xl font-bold">Kapabilitas Utama</h3>
             <ul className="mt-5 grid gap-3 sm:grid-cols-2">
               {service.capabilities.map((c: string) => (
@@ -92,7 +104,7 @@ function ServiceDetail() {
               <CardContent className="p-7">
                 <h3 className="text-lg font-bold">Tertarik dengan layanan ini?</h3>
                 <p className="mt-2 text-sm opacity-85">
-                  Tim engineering kami siap mendiskusikan kebutuhan proyek Anda.
+                  Tim kami siap mendiskusikan kebutuhan dan ruang lingkup pekerjaan Anda.
                 </p>
                 <Button
                   asChild
@@ -121,7 +133,7 @@ function ServiceDetail() {
                   <Card className="h-full overflow-hidden border-border/60">
                     <div className="aspect-[4/3] overflow-hidden">
                       <ContentImage
-                        src={p.image_url}
+                        src={projectVisual(p.slug, p.image_url)}
                         alt={p.name}
                         width={1280}
                         height={800}

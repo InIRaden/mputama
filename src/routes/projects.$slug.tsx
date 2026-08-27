@@ -4,7 +4,9 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ContentImage } from "@/components/site/ContentImage";
+import { RichContent } from "@/components/site/RichContent";
 import { getPageSeo, getProjectBySlug } from "@/lib/content.functions";
+import { isFounderExperience, projectVisual } from "@/lib/content-visuals";
 import { safePublicUrl } from "@/lib/safe-url";
 
 export const Route = createFileRoute("/projects/$slug")({
@@ -69,11 +71,12 @@ export const Route = createFileRoute("/projects/$slug")({
 
 function ProjectDetail() {
   const { project } = Route.useLoaderData();
+  const founderExperience = isFounderExperience(project);
   return (
     <SiteLayout>
       <section className="relative isolate">
         <ContentImage
-          src={project.image_url}
+          src={projectVisual(project.slug, project.image_url)}
           alt={project.name}
           width={1920}
           height={1080}
@@ -82,7 +85,7 @@ function ProjectDetail() {
         <div className="absolute inset-0 bg-hero-overlay" />
         <div className="relative container-page flex min-h-[60vh] flex-col justify-end py-16 text-primary-foreground">
           <Badge className="w-fit bg-accent text-accent-foreground hover:bg-accent">
-            {project.category}
+            {founderExperience ? "Pengalaman Pendiri" : project.category}
           </Badge>
           <h1 className="mt-4 text-3xl font-bold md:text-5xl lg:text-6xl max-w-4xl">
             {project.name}
@@ -94,14 +97,19 @@ function ProjectDetail() {
       <section className="section-y">
         <div className="container-page grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-8">
-            <h2 className="text-2xl font-bold">Ringkasan Proyek</h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-              {project.description}
-            </p>
+            <h2 className="text-2xl font-bold">
+              {founderExperience ? "Ringkasan Pengalaman" : "Ringkasan Proyek"}
+            </h2>
+            <RichContent
+              value={project.description}
+              className="mt-4 text-lg leading-relaxed text-muted-foreground"
+            />
 
             {project.scope && (
               <>
-                <h3 className="mt-10 text-xl font-bold">Lingkup Pekerjaan</h3>
+                <h3 className="mt-10 text-xl font-bold">
+                  {founderExperience ? "Lingkup Pengalaman" : "Lingkup Pekerjaan"}
+                </h3>
                 <p className="mt-4 whitespace-pre-line leading-relaxed text-muted-foreground">
                   {project.scope}
                 </p>
@@ -111,7 +119,7 @@ function ProjectDetail() {
           <aside className="lg:col-span-4">
             <div className="rounded-lg border border-border bg-surface p-6">
               <h3 className="text-sm font-semibold uppercase tracking-wider text-accent">
-                Informasi Proyek
+                {founderExperience ? "Informasi Pengalaman" : "Informasi Proyek"}
               </h3>
               <dl className="mt-5 space-y-4 text-sm">
                 {project.client && <Fact icon={Briefcase} label="Klien" value={project.client} />}

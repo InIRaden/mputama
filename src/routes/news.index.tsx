@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ContentImage } from "@/components/site/ContentImage";
 import { listArticles } from "@/lib/content.functions";
+import { articleVisual } from "@/lib/content-visuals";
 
 export const Route = createFileRoute("/news/")({
   loader: () => listArticles(),
@@ -15,9 +16,9 @@ function NewsPage() {
   return (
     <SiteLayout>
       <PageHeader
-        eyebrow="Berita"
-        title="Berita & Artikel."
-        description="Update terbaru dari ruang redaksi korporat MPU."
+        eyebrow="Wawasan"
+        title="Artikel & Informasi."
+        description="Informasi praktis seputar kelistrikan, bangunan, energi, dan ruang lingkup layanan PT Mahesa Pilar Utama."
       />
       <section className="section-y">
         <div className="container-page">
@@ -27,7 +28,7 @@ function NewsPage() {
                 <div className="grid md:grid-cols-2">
                   <div className="aspect-[16/10] overflow-hidden md:aspect-auto">
                     <ContentImage
-                      src={featured.image_url}
+                      src={articleVisual(featured.slug, featured.image_url)}
                       alt={featured.title}
                       width={1280}
                       height={800}
@@ -65,7 +66,7 @@ function NewsPage() {
                 <Card className="h-full overflow-hidden border-border/60">
                   <div className="aspect-[16/10] overflow-hidden">
                     <ContentImage
-                      src={a.image_url}
+                      src={articleVisual(a.slug, a.image_url)}
                       alt={a.title}
                       width={1280}
                       height={800}

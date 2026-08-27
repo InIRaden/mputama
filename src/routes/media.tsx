@@ -23,7 +23,7 @@ function MediaPage() {
       <PageHeader
         eyebrow="Media Center"
         title="Galeri, video, dan publikasi."
-        description="Akses materi media resmi MPU untuk jurnalis, investor, dan publik."
+        description="Materi resmi perusahaan akan ditampilkan setelah tersedia dan disetujui untuk dipublikasikan."
       />
 
       {gallery.length > 0 && (

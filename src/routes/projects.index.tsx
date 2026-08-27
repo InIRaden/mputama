@@ -7,16 +7,21 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { ContentImage } from "@/components/site/ContentImage";
 import { listProjects } from "@/lib/content.functions";
+import { isFounderExperience, projectVisual } from "@/lib/content-visuals";
 
 export const Route = createFileRoute("/projects/")({
   loader: () => listProjects(),
   component: ProjectsPage,
 });
 
+function displayProjectCategory(project: { name: string; slug: string; category: string }) {
+  return isFounderExperience(project) ? "Pengalaman Pendiri" : project.category;
+}
+
 function ProjectsPage() {
   const projects = Route.useLoaderData();
   const categories = useMemo(
-    () => ["Semua", ...new Set(projects.map((p) => p.category).filter(Boolean))],
+    () => ["Semua", ...new Set(projects.map(displayProjectCategory).filter(Boolean))],
     [projects],
   );
   const [cat, setCat] = useState("Semua");
@@ -25,18 +30,20 @@ function ProjectsPage() {
     () =>
       projects.filter(
         (p) =>
-          (cat === "Semua" || p.category === cat) &&
+          (cat === "Semua" || displayProjectCategory(p) === cat) &&
           (q.trim() === "" ||
-            `${p.name} ${p.client} ${p.location}`.toLowerCase().includes(q.toLowerCase())),
+            `${p.name} ${p.client} ${p.location} ${p.scope}`
+              .toLowerCase()
+              .includes(q.toLowerCase())),
       ),
     [cat, q, projects],
   );
   return (
     <SiteLayout>
       <PageHeader
-        eyebrow="Portfolio"
-        title="Proyek Pilihan Kami."
-        description="Eksekusi proyek strategis di sektor infrastruktur, konstruksi, dan EPC."
+        eyebrow="Pengalaman & Kapabilitas"
+        title="Pengalaman pendiri di bidang kelistrikan."
+        description="Informasi berikut menggambarkan pengalaman pribadi pendiri sebelum perusahaan berdiri dan tidak dinyatakan sebagai proyek PT Mahesa Pilar Utama."
       />
       <section className="section-y">
         <div className="container-page">
@@ -62,7 +69,7 @@ function ProjectsPage() {
             <div className="relative md:w-72">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Cari proyek, klien, lokasi…"
+                placeholder="Cari pengalaman atau lingkup…"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 className="pl-9"
@@ -76,7 +83,7 @@ function ProjectsPage() {
                 <Card className="h-full overflow-hidden border-border/60 transition hover:shadow-[var(--shadow-card)]">
                   <div className="relative aspect-[4/3] overflow-hidden">
                     <ContentImage
-                      src={p.image_url}
+                      src={projectVisual(p.slug, p.image_url)}
                       alt={p.name}
                       width={1280}
                       height={800}
@@ -84,7 +91,7 @@ function ProjectsPage() {
                       className="size-full object-cover transition duration-700 group-hover:scale-105"
                     />
                     <Badge className="absolute left-4 top-4 bg-accent text-accent-foreground hover:bg-accent">
-                      {p.category}
+                      {isFounderExperience(p) ? "Pengalaman Pendiri" : p.category}
                     </Badge>
                   </div>
                   <CardContent className="p-6">
@@ -107,7 +114,9 @@ function ProjectsPage() {
           </div>
           {filtered.length === 0 && (
             <div className="mt-16 text-center text-muted-foreground">
-              Tidak ada proyek yang cocok dengan pencarian.
+              {projects.length === 0
+                ? "Belum ada proyek perusahaan yang dipublikasikan."
+                : "Tidak ada proyek yang cocok dengan pencarian."}
             </div>
           )}
         </div>

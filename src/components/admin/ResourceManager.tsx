@@ -111,6 +111,8 @@ export function ResourceManager({
 
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["admin", table],
+    refetchInterval: table === "contacts" ? 15_000 : false,
+    refetchOnWindowFocus: "always",
     queryFn: async () => {
       const { data, error } = await db
         .from(table)
@@ -207,7 +209,16 @@ export function ResourceManager({
   const handleUpload = async (fieldName: string, file: File) => {
     setUploading(fieldName);
     try {
-      const media = await uploadMedia(file, table);
+      const destinationFolder = table === "media" ? String(form["folder"] || "website") : table;
+      const media = await uploadMedia(file, destinationFolder);
+      if (table === "media") {
+        queryClient.invalidateQueries({ queryKey: ["admin", table] });
+        setOpen(false);
+        setEditing(null);
+        setForm({});
+        toast.success("Berkas diunggah ke Media Library");
+        return;
+      }
       setForm((f) => ({ ...f, [fieldName]: media.public_url }));
       toast.success("Gambar diunggah");
     } catch (err) {

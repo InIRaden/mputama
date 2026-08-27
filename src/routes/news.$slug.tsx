@@ -4,7 +4,9 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ContentImage } from "@/components/site/ContentImage";
+import { RichContent } from "@/components/site/RichContent";
 import { getArticleBySlug, getPageSeo } from "@/lib/content.functions";
+import { articleVisual } from "@/lib/content-visuals";
 import { safePublicUrl } from "@/lib/safe-url";
 
 export const Route = createFileRoute("/news/$slug")({
@@ -74,7 +76,7 @@ function ArticleDetail() {
           {article.author}
         </div>
         <ContentImage
-          src={article.image_url}
+          src={articleVisual(article.slug, article.image_url)}
           alt={article.title}
           width={1280}
           height={800}
@@ -82,9 +84,7 @@ function ArticleDetail() {
         />
         <div className="prose prose-lg mt-8 max-w-none text-foreground">
           <p className="text-lg leading-relaxed text-muted-foreground">{article.excerpt}</p>
-          {article.content && (
-            <div className="mt-6 whitespace-pre-line leading-relaxed">{article.content}</div>
-          )}
+          <RichContent value={article.content} className="mt-6 leading-relaxed" />
         </div>
         <div className="mt-12">
           <Button asChild variant="ghost">

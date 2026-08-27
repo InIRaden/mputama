@@ -3,6 +3,8 @@ import { Leaf, Users, Scale, HeartHandshake } from "lucide-react";
 import { SiteLayout, PageHeader } from "@/components/site/SiteLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { getSiteSettings } from "@/lib/content.functions";
+import { ContentImage } from "@/components/site/ContentImage";
+import { solarSustainabilityImage } from "@/lib/content-visuals";
 
 export const Route = createFileRoute("/sustainability")({
   loader: () => getSiteSettings(),
@@ -19,9 +21,30 @@ function SustainabilityPage() {
     <SiteLayout>
       <PageHeader
         eyebrow="Sustainability"
-        title="Membangun dengan tanggung jawab."
-        description="Komitmen ESG menjadi bagian inti dari setiap proyek MPU — dari desain hingga handover."
+        title="Informasi keberlanjutan perusahaan."
+        description="Prinsip keselamatan, efisiensi energi, dan tata kelola yang kami bangun seiring pertumbuhan perusahaan."
       />
+
+      <section className="section-y pb-0">
+        <div className="container-page grid gap-8 lg:grid-cols-2 lg:items-center">
+          <ContentImage
+            src={solarSustainabilityImage}
+            alt="Ilustrasi sistem energi surya dan penyimpanan daya"
+            width={1280}
+            height={800}
+            className="aspect-[16/10] w-full rounded-xl object-cover shadow-[var(--shadow-card)]"
+          />
+          <div>
+            <span className="eyebrow">Pendekatan Kami</span>
+            <h2 className="mt-3 text-3xl font-bold">Bertanggung jawab sejak tahap perencanaan.</h2>
+            <p className="mt-4 leading-relaxed text-muted-foreground">
+              Sebagai perusahaan baru, kami tidak mengklaim target atau pencapaian keberlanjutan
+              yang belum diukur. Fokus kami adalah membangun kebiasaan kerja yang aman, efisien,
+              terdokumentasi, dan dapat dipertanggungjawabkan.
+            </p>
+          </div>
+        </div>
+      </section>
 
       {pillars.length > 0 && (
         <section className="section-y">
