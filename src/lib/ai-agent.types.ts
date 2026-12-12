@@ -90,6 +90,8 @@ export type AiMediaRequest = {
   aspectRatio?: "16:9" | "4:3" | "1:1" | "9:16";
   /** Optional target where generated media should be attached, e.g. site_settings.hero_image_url */
   targetSettingKey?: string;
+  /** Optional slug/title of an operation (project/service/article/banner) to attach generated image_url to */
+  targetOperationSlug?: string;
   label: string;
 };
 
@@ -167,22 +169,24 @@ export const PROVIDER_CATALOG: Record<
   gemini: {
     name: "Google Gemini",
     description:
-      "Multimodal native (gambar, PDF, dokumen), Imagen & Veo video. Tersedia free tier.",
+      "Multimodal native (gambar, PDF, dokumen), Gemini Image & Veo video. Tersedia free tier.",
     keyUrl: "https://aistudio.google.com/apikey",
     envVarName: "GEMINI_API_KEY",
     defaultBaseUrl: "https://generativelanguage.googleapis.com/v1beta",
-    defaultModel: "gemini-2.5-flash",
-    defaultImageModel: "imagen-3.0-generate-002",
+    defaultModel: "gemini-3.5-flash",
+    defaultImageModel: "gemini-3.1-flash-image",
     defaultVideoModel: "veo-2.0-generate-001",
     suggestedModels: [
-      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash (Cepat & Akurat)" },
-      { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro (Analisis Mendalam)" },
-      { id: "gemini-2.0-flash", label: "Gemini 2.0 Flash" },
+      { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash (Cepat & Akurat)" },
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite (Super Cepat)" },
+      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (Terbaru)" },
+      { id: "gemini-flash-latest", label: "Gemini Flash Latest (Auto)" },
     ],
     suggestedImageModels: [
-      { id: "imagen-3.0-generate-002", label: "Imagen 3 (Kualitas Fotorealistik)" },
-      { id: "imagen-4.0-generate-001", label: "Imagen 4 (Terbaru)" },
-      { id: "gemini-2.5-flash-image", label: "Gemini 2.5 Flash Image" },
+      { id: "gemini-3.1-flash-image", label: "Gemini 3.1 Flash Image" },
+      { id: "gemini-3.1-flash-lite-image", label: "Gemini 3.1 Flash Lite Image" },
+      { id: "gemini-3-pro-image", label: "Gemini 3 Pro Image" },
+      { id: "pollinations-flux", label: "Pollinations Flux (Gratis Tanpa Kuota)" },
     ],
     suggestedVideoModels: [
       { id: "veo-2.0-generate-001", label: "Google Veo 2.0" },
@@ -206,31 +210,30 @@ export const PROVIDER_CATALOG: Record<
     suggestedImageModels: [
       { id: "gpt-image-1", label: "GPT Image 1" },
       { id: "dall-e-3", label: "DALL-E 3" },
+      { id: "pollinations-flux", label: "Pollinations Flux (Gratis Tanpa Kuota)" },
     ],
     suggestedVideoModels: [{ id: "sora-2", label: "Sora 2 (Jika aktif di akun)" }],
   },
   openrouter: {
     name: "OpenRouter",
-    description:
-      "Satu API key untuk akses Gemini, Claude, GPT, Llama, Qwen, & Flux (ada model gratis).",
+    description: "Satu API key untuk banyak model AI (termasuk model gratis & multimodal).",
     keyUrl: "https://openrouter.ai/keys",
     envVarName: "OPENROUTER_API_KEY",
     defaultBaseUrl: "https://openrouter.ai/api/v1",
-    defaultModel: "google/gemini-2.5-flash",
-    defaultImageModel: "google/gemini-2.5-flash-image-preview",
+    defaultModel: "openrouter/free",
+    defaultImageModel: "pollinations-flux",
     defaultVideoModel: "",
     suggestedModels: [
-      { id: "google/gemini-2.5-flash", label: "Google Gemini 2.5 Flash" },
-      { id: "google/gemini-2.0-flash-exp:free", label: "Gemini 2.0 Flash (Free)" },
-      { id: "meta-llama/llama-3.3-70b-instruct:free", label: "Llama 3.3 70B (Free)" },
-      { id: "anthropic/claude-sonnet-4", label: "Claude Sonnet 4" },
-      { id: "openai/gpt-4.1-mini", label: "OpenAI GPT-4.1 Mini" },
-      { id: "openai/gpt-4o", label: "OpenAI GPT-4o" },
-      { id: "qwen/qwen2.5-vl-72b-instruct", label: "Qwen 2.5 VL 72B" },
+      { id: "openrouter/free", label: "OpenRouter Auto Free (Gratis)" },
+      { id: "google/gemma-4-31b-it:free", label: "Google Gemma 4 31B (Gratis)" },
+      { id: "nvidia/nemotron-3.5-super-vl:free", label: "Nemotron 3.5 Vision (Gratis)" },
+      { id: "meta/muse-ember-1.1:free", label: "Meta Muse Ember 1.1 (Gratis)" },
+      { id: "anthropic/claude-sonnet-4", label: "Claude Sonnet 4 (Berbayar)" },
+      { id: "openai/gpt-4.1-mini", label: "OpenAI GPT-4.1 Mini (Berbayar)" },
     ],
     suggestedImageModels: [
-      { id: "google/gemini-2.5-flash-image-preview", label: "Gemini 2.5 Flash Image" },
-      { id: "black-forest-labs/flux-1.1-pro", label: "FLUX 1.1 Pro" },
+      { id: "pollinations-flux", label: "Pollinations Flux (Gratis Tanpa Kuota)" },
+      { id: "black-forest-labs/flux-1.1-pro", label: "FLUX 1.1 Pro (Berbayar)" },
     ],
     suggestedVideoModels: [],
   },

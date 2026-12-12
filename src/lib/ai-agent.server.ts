@@ -609,9 +609,10 @@ SCHEMA JSON YANG HARUS KAMU KEMBALIKAN:
   "mediaRequests": [
     {
       "kind": "image | video",
-      "prompt": "Prompt visual detail dalam bahasa Inggris yang sinematik, bersih, profesional sesuai konteks PT Mahesa Pilar Utama",
+      "prompt": "Prompt visual detail dalam bahasa Inggris yang sinematik, bersih, fotorealistik, profesional tanpa teks di dalam gambar",
       "aspectRatio": "16:9 | 4:3 | 1:1 | 9:16",
       "targetSettingKey": "Opsional: hero_image_url | hero_video_url | about_image_url | og_image | logo_url",
+      "targetOperationSlug": "Opsional: slug proyek/layanan/artikel pada operations yang akan otomatis dipasangi gambar ini",
       "label": "Label singkat aset yang akan dibuat"
     }
   ]
@@ -675,6 +676,19 @@ async function fetchFileAsBase64(
   }
 }
 
+const GEMINI_CHAT_FALLBACKS = [
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-flash-latest",
+];
+
+const OPENROUTER_CHAT_FALLBACKS = [
+  "openrouter/free",
+  "google/gemma-4-31b-it:free",
+  "meta/muse-ember-1.1:free",
+];
+
 async function callGeminiChat(
   cred: ResolvedCredential,
   model: string,
@@ -682,7 +696,7 @@ async function callGeminiChat(
   history: Array<{ role: "user" | "assistant"; content: string }>,
   userMessage: string,
   attachments: AiAttachment[],
-): Promise<string> {
+): Promise<{ text: string; usedModel: string }> {
   const contents: Array<{ role: string; parts: Array<Record<string, unknown>> }> = [];
 
   for (const msg of history.slice(-14)) {
@@ -723,33 +737,46 @@ async function callGeminiChat(
 
   contents.push({ role: "user", parts: userParts });
 
-  const endpoint = `${cred.baseUrl.replace(/\/$/, "")}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cred.apiKey)}`;
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: systemPrompt }] },
-      contents,
-      generationConfig: {
-        temperature: 0.45,
-        responseMimeType: "application/json",
-      },
-    }),
-  });
+  const candidates = Array.from(new Set([model, ...GEMINI_CHAT_FALLBACKS].filter(Boolean)));
+  let lastError = "";
 
-  if (!res.ok) {
+  for (const candidate of candidates) {
+    const endpoint = `${cred.baseUrl.replace(/\/$/, "")}/models/${encodeURIComponent(candidate)}:generateContent?key=${encodeURIComponent(cred.apiKey)}`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig: {
+          temperature: 0.45,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+
+    if (res.ok) {
+      const json = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+      if (text.trim()) {
+        return { text, usedModel: candidate };
+      }
+      lastError = `Model ${candidate} mengembalikan respons kosong.`;
+      continue;
+    }
+
     const errText = await res.text();
-    throw new Error(`Google Gemini error (${res.status}): ${errText.slice(0, 350)}`);
+    lastError = `Google Gemini error (${res.status}): ${errText.slice(0, 300)}`;
+    // Retry next fallback on 404 (deprecated/unavailable model) or 429 (quota)
+    if (res.status === 404 || res.status === 429 || res.status === 503) {
+      continue;
+    }
+    throw new Error(lastError);
   }
 
-  const json = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-  if (!text.trim()) {
-    throw new Error("Google Gemini tidak mengembalikan respons teks.");
-  }
-  return text;
+  throw new Error(lastError || "Google Gemini gagal merespons.");
 }
 
 async function callOpenAiCompatibleChat(
@@ -759,7 +786,7 @@ async function callOpenAiCompatibleChat(
   history: Array<{ role: "user" | "assistant"; content: string }>,
   userMessage: string,
   attachments: AiAttachment[],
-): Promise<string> {
+): Promise<{ text: string; usedModel: string }> {
   const messages: Array<Record<string, unknown>> = [{ role: "system", content: systemPrompt }];
 
   for (const msg of history.slice(-14)) {
@@ -800,44 +827,60 @@ async function callOpenAiCompatibleChat(
     headers["X-Title"] = "MPU AI Agent Studio";
   }
 
+  const candidates =
+    cred.provider === "openrouter"
+      ? Array.from(new Set([model, ...OPENROUTER_CHAT_FALLBACKS].filter(Boolean)))
+      : [model];
+
   const endpoint = `${cred.baseUrl.replace(/\/$/, "")}/chat/completions`;
-  const body: Record<string, unknown> = {
-    model,
-    messages,
-    temperature: 0.45,
-  };
-  if (cred.provider === "openai") {
-    body["response_format"] = { type: "json_object" };
-  }
+  let lastError = "";
 
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body),
-  });
+  for (const candidate of candidates) {
+    const body: Record<string, unknown> = {
+      model: candidate,
+      messages,
+      temperature: 0.45,
+    };
+    if (cred.provider === "openai") {
+      body["response_format"] = { type: "json_object" };
+    }
 
-  if (!res.ok) {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+
+    if (res.ok) {
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }>;
+      };
+      const content = json.choices?.[0]?.message?.content;
+      const text =
+        typeof content === "string"
+          ? content
+          : Array.isArray(content)
+            ? content.map((c) => c.text ?? "").join("")
+            : "";
+      if (text.trim()) {
+        return { text, usedModel: candidate };
+      }
+      lastError = `${PROVIDER_CATALOG[cred.provider].name} mengembalikan respons kosong.`;
+      continue;
+    }
+
     const errText = await res.text();
-    throw new Error(
-      `${PROVIDER_CATALOG[cred.provider].name} error (${res.status}): ${errText.slice(0, 350)}`,
-    );
+    lastError = `${PROVIDER_CATALOG[cred.provider].name} error (${res.status}): ${errText.slice(0, 300)}`;
+    if (
+      cred.provider === "openrouter" &&
+      (res.status === 404 || res.status === 429 || res.status === 503)
+    ) {
+      continue;
+    }
+    throw new Error(lastError);
   }
 
-  const json = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }>;
-  };
-  const content = json.choices?.[0]?.message?.content;
-  const text =
-    typeof content === "string"
-      ? content
-      : Array.isArray(content)
-        ? content.map((c) => c.text ?? "").join("")
-        : "";
-
-  if (!text.trim()) {
-    throw new Error(`${PROVIDER_CATALOG[cred.provider].name} mengembalikan respons kosong.`);
-  }
-  return text;
+  throw new Error(lastError || `${PROVIDER_CATALOG[cred.provider].name} gagal merespons.`);
 }
 
 function parseJsonResponse(rawText: string): {
@@ -1040,38 +1083,72 @@ export async function runAiTurnServer(
       ? input.provider
       : (VALID_PROVIDERS.find((p) => credentials[p].isDefault) ?? "gemini");
 
-  const cred = credentials[chosenProvider];
-  if (!cred.apiKey) {
+  // Build smart provider failover chain (requested provider first, then other configured providers)
+  const fallbackOrder: AiProviderId[] = [
+    chosenProvider,
+    ...(["gemini", "openrouter", "openai", "custom"] as AiProviderId[]).filter(
+      (p) => p !== chosenProvider && Boolean(credentials[p].apiKey),
+    ),
+  ].filter((p) => Boolean(credentials[p].apiKey));
+
+  if (fallbackOrder.length === 0) {
     throw new Error(
-      `API key untuk ${PROVIDER_CATALOG[chosenProvider].name} belum diatur. Klik tombol "Pengaturan AI" di pojok kanan atas untuk memasukkan API key atau tambahkan di environment variable server.`,
+      `Belum ada API key AI yang aktif. Klik tombol "Pengaturan AI" di pojok kanan atas untuk memasukkan API key Gemini, OpenRouter, atau OpenAI.`,
     );
   }
 
-  const chosenModel = (
-    input.model ||
-    cred.defaultModel ||
-    PROVIDER_CATALOG[chosenProvider].defaultModel
-  ).trim();
   const systemPrompt = buildSystemPrompt(snapshot);
 
-  const rawText =
-    chosenProvider === "gemini"
-      ? await callGeminiChat(
-          cred,
-          chosenModel,
-          systemPrompt,
-          input.history,
-          input.message,
-          input.attachments ?? [],
-        )
-      : await callOpenAiCompatibleChat(
-          cred,
-          chosenModel,
-          systemPrompt,
-          input.history,
-          input.message,
-          input.attachments ?? [],
-        );
+  let rawText = "";
+  let activeProvider: AiProviderId = chosenProvider;
+  let activeModel = (
+    input.model ||
+    credentials[chosenProvider].defaultModel ||
+    PROVIDER_CATALOG[chosenProvider].defaultModel
+  ).trim();
+  let failoverNote = "";
+  const providerErrors: string[] = [];
+
+  for (const candidateProvider of fallbackOrder) {
+    const cred = credentials[candidateProvider];
+    const candidateModel =
+      candidateProvider === chosenProvider && input.model
+        ? input.model.trim()
+        : (cred.defaultModel || PROVIDER_CATALOG[candidateProvider].defaultModel).trim();
+    try {
+      const result =
+        candidateProvider === "gemini"
+          ? await callGeminiChat(
+              cred,
+              candidateModel,
+              systemPrompt,
+              input.history,
+              input.message,
+              input.attachments ?? [],
+            )
+          : await callOpenAiCompatibleChat(
+              cred,
+              candidateModel,
+              systemPrompt,
+              input.history,
+              input.message,
+              input.attachments ?? [],
+            );
+      rawText = result.text;
+      activeProvider = candidateProvider;
+      activeModel = result.usedModel;
+      if (candidateProvider !== chosenProvider) {
+        failoverNote = `Catatan: ${PROVIDER_CATALOG[chosenProvider].name} sedang terkendala kuota atau tidak tersedia, sehingga permintaan dialihkan otomatis ke ${PROVIDER_CATALOG[candidateProvider].name} (${result.usedModel}).\n\n`;
+      }
+      break;
+    } catch (err) {
+      providerErrors.push(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  if (!rawText) {
+    throw new Error(providerErrors[0] || "Semua provider AI gagal merespons.");
+  }
 
   const parsed = parseJsonResponse(rawText);
 
@@ -1093,29 +1170,135 @@ export async function runAiTurnServer(
         typeof m.targetSettingKey === "string" && VALID_SETTING_KEYS.has(m.targetSettingKey)
           ? m.targetSettingKey
           : undefined,
+      targetOperationSlug:
+        typeof m.targetOperationSlug === "string" && m.targetOperationSlug.trim()
+          ? m.targetOperationSlug.trim()
+          : undefined,
       label: sanitizeAiText(
         String(m.label || (m.kind === "video" ? "Generate Video AI" : "Generate Gambar AI")),
       ),
     }));
 
+  // Automatically generate up to 4 requested images in parallel and wire their URLs directly
+  // into matching project/service/article/banner/settings operations!
+  const imageRequests = mediaRequests.filter((r) => r.kind === "image").slice(0, 4);
+  const remainingMediaRequests = mediaRequests.filter((r) => r.kind === "video");
+  const generatedAssets: AiGeneratedAsset[] = [];
+
+  if (imageRequests.length > 0) {
+    const settled = await Promise.allSettled(
+      imageRequests.map((req) =>
+        generateImageServer(supabase, userId, {
+          provider: activeProvider,
+          prompt: req.prompt,
+          aspectRatio: req.aspectRatio,
+          targetField: req.targetSettingKey || req.targetOperationSlug,
+        }),
+      ),
+    );
+
+    settled.forEach((outcome, idx) => {
+      const req = imageRequests[idx];
+      if (outcome.status === "fulfilled") {
+        const asset = outcome.value;
+        generatedAssets.push(asset);
+
+        // 1. Wire into matching operation by slug/title if specified
+        let wired = false;
+        if (req.targetOperationSlug) {
+          const targetSlug = slugifyText(req.targetOperationSlug);
+          const matchOp = operations.find((op) => {
+            const opSlug = slugifyText(
+              String(op.payload.slug || op.payload.title || op.payload.name || ""),
+            );
+            return (
+              opSlug === targetSlug || opSlug.includes(targetSlug) || targetSlug.includes(opSlug)
+            );
+          });
+          if (matchOp && matchOp.kind.startsWith("upsert_")) {
+            matchOp.payload.image_url = asset.publicUrl;
+            matchOp.diffs.push({
+              label: "image_url",
+              before: "(otomatis dari AI)",
+              after: asset.publicUrl,
+            });
+            wired = true;
+          }
+        }
+
+        // 2. Wire into matching site_settings operation if targetSettingKey is specified
+        if (!wired && req.targetSettingKey) {
+          const settingOp = operations.find((op) => op.kind === "update_site_settings");
+          if (
+            settingOp &&
+            settingOp.payload.settings &&
+            typeof settingOp.payload.settings === "object"
+          ) {
+            (settingOp.payload.settings as Record<string, Json>)[req.targetSettingKey] =
+              asset.publicUrl;
+            settingOp.diffs.push({
+              label: req.targetSettingKey,
+              before: "(otomatis dari AI)",
+              after: asset.publicUrl,
+            });
+            wired = true;
+          }
+        }
+
+        // 3. Fallback: match by label keywords against any project/service/article/banner missing image_url
+        if (!wired) {
+          const labelWords = slugifyText(req.label)
+            .split("-")
+            .filter((w) => w.length > 3);
+          const fallbackOp = operations.find(
+            (op) =>
+              (op.kind === "upsert_project" ||
+                op.kind === "upsert_service" ||
+                op.kind === "upsert_article" ||
+                op.kind === "upsert_banner") &&
+              !op.payload.image_url &&
+              (labelWords.length === 0 ||
+                labelWords.some((w) =>
+                  slugifyText(
+                    `${op.title} ${String(op.payload.name || op.payload.title || op.payload.slug || "")}`,
+                  ).includes(w),
+                )),
+          );
+          if (fallbackOp) {
+            fallbackOp.payload.image_url = asset.publicUrl;
+            fallbackOp.diffs.push({
+              label: "image_url",
+              before: "(otomatis dari AI)",
+              after: asset.publicUrl,
+            });
+          }
+        }
+      } else {
+        // Keep failed image request as retryable button in change plan
+        remainingMediaRequests.push(req);
+      }
+    });
+  }
+
   const changePlan: AiChangePlan | null =
-    operations.length > 0 || mediaRequests.length > 0
+    operations.length > 0 || remainingMediaRequests.length > 0
       ? {
           id: `plan-${Date.now()}`,
           summary:
             parsed.planSummary ||
-            `Rencana ${operations.length} perubahan konten${mediaRequests.length ? ` dan ${mediaRequests.length} aset visual` : ""}`,
+            `Rencana ${operations.length} perubahan konten${generatedAssets.length ? ` beserta ${generatedAssets.length} gambar AI siap pasang` : ""}`,
           operations,
-          mediaRequests,
+          mediaRequests: remainingMediaRequests,
           status: "pending",
         }
       : null;
 
   return {
-    reply: parsed.reply,
-    provider: chosenProvider,
-    model: chosenModel,
+    reply: `${failoverNote}${parsed.reply}`,
+    provider: activeProvider,
+    model: activeModel,
     changePlan,
+    generatedAssets,
   };
 }
 
@@ -1191,10 +1374,6 @@ export async function generateImageServer(
         "gemini");
 
   const cred = credentials[chosenProvider];
-  if (!cred.apiKey) {
-    throw new Error(`API key untuk ${PROVIDER_CATALOG[chosenProvider].name} belum diatur.`);
-  }
-
   const model = (
     input.model ||
     cred.imageModel ||
@@ -1203,41 +1382,52 @@ export async function generateImageServer(
   const aspectRatio = input.aspectRatio ?? "16:9";
   let imageBuffer: Buffer | null = null;
   let mimeType = "image/png";
+  let usedModel = model;
 
-  if (chosenProvider === "gemini") {
-    const base = cred.baseUrl.replace(/\/$/, "");
-    // 1. Try Imagen predict API if model starts with imagen-
-    if (model.startsWith("imagen-")) {
-      const res = await fetch(
-        `${base}/models/${encodeURIComponent(model)}:predict?key=${encodeURIComponent(cred.apiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            instances: [{ prompt: input.prompt }],
-            parameters: { sampleCount: 1, aspectRatio },
-          }),
-        },
-      );
-      if (res.ok) {
-        const json = (await res.json()) as {
-          predictions?: Array<{ bytesBase64Encoded?: string; mimeType?: string }>;
-        };
-        const pred = json.predictions?.[0];
-        if (pred?.bytesBase64Encoded) {
-          imageBuffer = Buffer.from(pred.bytesBase64Encoded, "base64");
-          mimeType = pred.mimeType || "image/png";
+  const tryPollinationsImage = async (): Promise<boolean> => {
+    const dims =
+      aspectRatio === "1:1"
+        ? { w: 1024, h: 1024 }
+        : aspectRatio === "4:3"
+          ? { w: 1200, h: 900 }
+          : aspectRatio === "9:16"
+            ? { w: 720, h: 1280 }
+            : { w: 1280, h: 720 };
+    const cleanPrompt = encodeURIComponent(
+      `${input.prompt}, editorial corporate photography, crisp focus, high quality`,
+    );
+    const seed = Math.floor(Math.random() * 999999);
+    const url = `https://image.pollinations.ai/prompt/${cleanPrompt}?width=${dims.w}&height=${dims.h}&seed=${seed}&nologo=true`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    if (res.ok) {
+      const ct = res.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+      if (ct.startsWith("image/")) {
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.byteLength > 2000) {
+          imageBuffer = buf;
+          mimeType = ct;
+          usedModel = "pollinations-flux";
+          return true;
         }
       }
     }
+    return false;
+  };
 
-    // 2. Fallback to Gemini native multimodal image generation
-    if (!imageBuffer) {
-      const fallbackModels = model.startsWith("imagen-")
-        ? ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]
-        : [model, "gemini-2.5-flash-image"];
-      let lastError = "";
-      for (const candidateModel of fallbackModels) {
+  if (model === "pollinations-flux") {
+    await tryPollinationsImage();
+  } else if (chosenProvider === "gemini" && cred.apiKey) {
+    const base = cred.baseUrl.replace(/\/$/, "");
+    const geminiImgCandidates = Array.from(
+      new Set([
+        ...(model.startsWith("gemini-") ? [model] : []),
+        "gemini-3.1-flash-image",
+        "gemini-3.1-flash-lite-image",
+        "gemini-3-pro-image",
+      ]),
+    );
+    for (const candidateModel of geminiImgCandidates) {
+      try {
         const res = await fetch(
           `${base}/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(cred.apiKey)}`,
           {
@@ -1271,17 +1461,15 @@ export async function generateImageServer(
           if (imgPart?.inlineData?.data) {
             imageBuffer = Buffer.from(imgPart.inlineData.data, "base64");
             mimeType = imgPart.inlineData.mimeType || "image/png";
+            usedModel = candidateModel;
             break;
           }
-        } else {
-          lastError = await res.text();
         }
-      }
-      if (!imageBuffer) {
-        throw new Error(`Gagal membuat gambar via Gemini (${model}). ${lastError.slice(0, 260)}`);
+      } catch {
+        // continue to fallback
       }
     }
-  } else if (chosenProvider === "openai" || chosenProvider === "custom") {
+  } else if ((chosenProvider === "openai" || chosenProvider === "custom") && cred.apiKey) {
     const size =
       aspectRatio === "1:1" ? "1024x1024" : aspectRatio === "9:16" ? "1024x1536" : "1536x1024";
     const body: Record<string, unknown> = {
@@ -1298,86 +1486,91 @@ export async function generateImageServer(
     };
     if (model === "dall-e-3") body.response_format = "b64_json";
 
-    const res = await fetch(`${cred.baseUrl.replace(/\/$/, "")}/images/generations`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${cred.apiKey}`,
-      },
-      body: JSON.stringify(body),
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`Image generation error (${res.status}): ${errText.slice(0, 300)}`);
-    }
-
-    const json = (await res.json()) as {
-      data?: Array<{ b64_json?: string; url?: string }>;
-    };
-    const item = json.data?.[0];
-    if (item?.b64_json) {
-      imageBuffer = Buffer.from(item.b64_json, "base64");
-      mimeType = "image/png";
-    } else if (item?.url) {
-      const imgRes = await fetch(item.url);
-      if (imgRes.ok) {
-        imageBuffer = Buffer.from(await imgRes.arrayBuffer());
-        mimeType = imgRes.headers.get("content-type")?.split(";")[0] || "image/png";
-      }
-    }
-  } else if (chosenProvider === "openrouter") {
-    const res = await fetch(`${cred.baseUrl.replace(/\/$/, "")}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${cred.apiKey}`,
-        "HTTP-Referer": "https://mputama.com",
-        "X-Title": "MPU AI Agent Studio",
-      },
-      body: JSON.stringify({
-        model,
-        modalities: ["image", "text"],
-        messages: [
-          {
-            role: "user",
-            content: `Generate a professional, crisp image (${aspectRatio} aspect ratio): ${input.prompt}`,
-          },
-        ],
-      }),
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`OpenRouter image error (${res.status}): ${errText.slice(0, 300)}`);
-    }
-
-    const json = (await res.json()) as {
-      choices?: Array<{
-        message?: {
-          images?: Array<{ image_url?: { url?: string } }>;
+    try {
+      const res = await fetch(`${cred.baseUrl.replace(/\/$/, "")}/images/generations`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cred.apiKey}`,
+        },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          data?: Array<{ b64_json?: string; url?: string }>;
         };
-      }>;
-    };
-    const imgDataUrl = json.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-    if (imgDataUrl?.startsWith("data:")) {
-      const match = imgDataUrl.match(/^data:([^;]+);base64,(.+)$/);
-      if (match) {
-        mimeType = match[1];
-        imageBuffer = Buffer.from(match[2], "base64");
+        const item = json.data?.[0];
+        if (item?.b64_json) {
+          imageBuffer = Buffer.from(item.b64_json, "base64");
+          mimeType = "image/png";
+        } else if (item?.url) {
+          const imgRes = await fetch(item.url);
+          if (imgRes.ok) {
+            imageBuffer = Buffer.from(await imgRes.arrayBuffer());
+            mimeType = imgRes.headers.get("content-type")?.split(";")[0] || "image/png";
+          }
+        }
       }
-    } else if (imgDataUrl?.startsWith("http")) {
-      const fetched = await fetch(imgDataUrl);
-      if (fetched.ok) {
-        imageBuffer = Buffer.from(await fetched.arrayBuffer());
-        mimeType = fetched.headers.get("content-type")?.split(";")[0] || "image/png";
-      }
+    } catch {
+      // fall through to free fallback
     }
+  } else if (chosenProvider === "openrouter" && cred.apiKey) {
+    try {
+      const res = await fetch(`${cred.baseUrl.replace(/\/$/, "")}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cred.apiKey}`,
+          "HTTP-Referer": "https://mputama.com",
+          "X-Title": "MPU AI Agent Studio",
+        },
+        body: JSON.stringify({
+          model,
+          modalities: ["image", "text"],
+          messages: [
+            {
+              role: "user",
+              content: `Generate a professional, crisp image (${aspectRatio} aspect ratio): ${input.prompt}`,
+            },
+          ],
+        }),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          choices?: Array<{
+            message?: {
+              images?: Array<{ image_url?: { url?: string } }>;
+            };
+          }>;
+        };
+        const imgDataUrl = json.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+        if (imgDataUrl?.startsWith("data:")) {
+          const match = imgDataUrl.match(/^data:([^;]+);base64,(.+)$/);
+          if (match) {
+            mimeType = match[1];
+            imageBuffer = Buffer.from(match[2], "base64");
+          }
+        } else if (imgDataUrl?.startsWith("http")) {
+          const fetched = await fetch(imgDataUrl);
+          if (fetched.ok) {
+            imageBuffer = Buffer.from(await fetched.arrayBuffer());
+            mimeType = fetched.headers.get("content-type")?.split(";")[0] || "image/png";
+          }
+        }
+      }
+    } catch {
+      // fall through to free fallback
+    }
+  }
+
+  // Automatic free fallback when paid image quota is exhausted or unavailable
+  if (!imageBuffer) {
+    await tryPollinationsImage();
   }
 
   if (!imageBuffer) {
     throw new Error(
-      "Provider AI tidak mengembalikan data gambar. Coba model gambar lain di Pengaturan AI.",
+      "Gagal membuat gambar dari provider utama maupun fallback. Coba ulangi beberapa saat lagi.",
     );
   }
 
@@ -1399,7 +1592,7 @@ export async function generateImageServer(
     action: "generate_image",
     entity: "media",
     entity_id: uploaded.mediaId,
-    detail: `Generate gambar AI (${chosenProvider}/${model})`,
+    detail: `Generate gambar AI (${chosenProvider}/${usedModel})`,
   });
 
   return {
@@ -1409,7 +1602,7 @@ export async function generateImageServer(
     publicUrl: uploaded.publicUrl,
     mediaId: uploaded.mediaId,
     provider: chosenProvider,
-    model,
+    model: usedModel,
     aspectRatio,
     status: "ready",
     targetField: input.targetField,

@@ -613,6 +613,7 @@ function AiAgentStudioPage() {
         provider: result.provider,
         model: result.model,
         changePlan: result.changePlan,
+        generatedAssets: result.generatedAssets ?? [],
         createdAt: new Date().toISOString(),
       });
 
