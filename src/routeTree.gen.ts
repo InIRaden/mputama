@@ -29,6 +29,7 @@ import { Route as ProjectsSlugRouteImport } from './routes/projects.$slug'
 import { Route as ServicesIndexRouteImport } from './routes/services.index'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminAiAgentRouteImport } from './routes/_authenticated/admin.ai-agent'
 import { Route as AuthenticatedAdminApplicantsRouteImport } from './routes/_authenticated/admin.applicants'
 import { Route as AuthenticatedAdminArticlesRouteImport } from './routes/_authenticated/admin.articles'
 import { Route as AuthenticatedAdminBannersRouteImport } from './routes/_authenticated/admin.banners'
@@ -143,6 +144,12 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminAiAgentRoute =
+  AuthenticatedAdminAiAgentRouteImport.update({
+    id: '/ai-agent',
+    path: '/ai-agent',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminApplicantsRoute =
   AuthenticatedAdminApplicantsRouteImport.update({
     id: '/applicants',
@@ -242,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/news/': typeof NewsIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/services/': typeof ServicesIndexRoute
+  '/admin/ai-agent': typeof AuthenticatedAdminAiAgentRoute
   '/admin/applicants': typeof AuthenticatedAdminApplicantsRoute
   '/admin/articles': typeof AuthenticatedAdminArticlesRoute
   '/admin/banners': typeof AuthenticatedAdminBannersRoute
@@ -276,6 +284,7 @@ export interface FileRoutesByTo {
   '/news': typeof NewsIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/services': typeof ServicesIndexRoute
+  '/admin/ai-agent': typeof AuthenticatedAdminAiAgentRoute
   '/admin/applicants': typeof AuthenticatedAdminApplicantsRoute
   '/admin/articles': typeof AuthenticatedAdminArticlesRoute
   '/admin/banners': typeof AuthenticatedAdminBannersRoute
@@ -313,6 +322,7 @@ export interface FileRoutesById {
   '/news/': typeof NewsIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/services/': typeof ServicesIndexRoute
+  '/_authenticated/admin/ai-agent': typeof AuthenticatedAdminAiAgentRoute
   '/_authenticated/admin/applicants': typeof AuthenticatedAdminApplicantsRoute
   '/_authenticated/admin/articles': typeof AuthenticatedAdminArticlesRoute
   '/_authenticated/admin/banners': typeof AuthenticatedAdminBannersRoute
@@ -350,6 +360,7 @@ export interface FileRouteTypes {
     | '/news/'
     | '/projects/'
     | '/services/'
+    | '/admin/ai-agent'
     | '/admin/applicants'
     | '/admin/articles'
     | '/admin/banners'
@@ -384,6 +395,7 @@ export interface FileRouteTypes {
     | '/news'
     | '/projects'
     | '/services'
+    | '/admin/ai-agent'
     | '/admin/applicants'
     | '/admin/articles'
     | '/admin/banners'
@@ -420,6 +432,7 @@ export interface FileRouteTypes {
     | '/news/'
     | '/projects/'
     | '/services/'
+    | '/_authenticated/admin/ai-agent'
     | '/_authenticated/admin/applicants'
     | '/_authenticated/admin/articles'
     | '/_authenticated/admin/banners'
@@ -598,6 +611,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/ai-agent': {
+      id: '/_authenticated/admin/ai-agent'
+      path: '/ai-agent'
+      fullPath: '/admin/ai-agent'
+      preLoaderRoute: typeof AuthenticatedAdminAiAgentRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/applicants': {
       id: '/_authenticated/admin/applicants'
       path: '/applicants'
@@ -700,6 +720,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminAiAgentRoute: typeof AuthenticatedAdminAiAgentRoute
   AuthenticatedAdminApplicantsRoute: typeof AuthenticatedAdminApplicantsRoute
   AuthenticatedAdminArticlesRoute: typeof AuthenticatedAdminArticlesRoute
   AuthenticatedAdminBannersRoute: typeof AuthenticatedAdminBannersRoute
@@ -718,6 +739,7 @@ interface AuthenticatedAdminRouteChildren {
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminAiAgentRoute: AuthenticatedAdminAiAgentRoute,
   AuthenticatedAdminApplicantsRoute: AuthenticatedAdminApplicantsRoute,
   AuthenticatedAdminArticlesRoute: AuthenticatedAdminArticlesRoute,
   AuthenticatedAdminBannersRoute: AuthenticatedAdminBannersRoute,

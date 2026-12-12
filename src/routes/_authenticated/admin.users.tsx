@@ -258,7 +258,7 @@ function UsersPage() {
       <PageTitle title="Pengguna & Peran" description="Kelola akses dan peran tim admin website" />
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-5 mb-6">
+      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {Object.entries(ROLES).map(([roleKey, roleInfo]) => {
           const Icon = roleInfo.icon;
           const count = roleCounts?.[roleKey] || 0;
@@ -475,85 +475,87 @@ function UsersPage() {
               <Loader2 className="size-8 animate-spin text-muted-foreground" />
             </div>
           ) : users && users.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nama / Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Bergabung</TableHead>
-                  <TableHead>Last Login</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {users.map((user) => {
-                  const roleInfo = ROLES[user.role];
-                  const Icon = roleInfo.icon;
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nama / Email</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Bergabung</TableHead>
+                    <TableHead>Last Login</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {users.map((user) => {
+                    const roleInfo = ROLES[user.role];
+                    const Icon = roleInfo.icon;
 
-                  return (
-                    <TableRow key={user.user_id}>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">
-                            {user.full_name || user.email.split("@")[0]}
+                    return (
+                      <TableRow key={user.user_id}>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">
+                              {user.full_name || user.email.split("@")[0]}
+                            </div>
+                            <div className="text-sm text-muted-foreground">{user.email}</div>
                           </div>
-                          <div className="text-sm text-muted-foreground">{user.email}</div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={roleInfo.color}>
-                          <Icon className="mr-1.5 size-3.5" />
-                          {roleInfo.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {new Date(user.created_at).toLocaleDateString("id-ID", {
-                          dateStyle: "medium",
-                        })}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {user.last_sign_in_at
-                          ? new Date(user.last_sign_in_at).toLocaleDateString("id-ID", {
-                              dateStyle: "short",
-                            })
-                          : "-"}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Ubah pengguna"
-                            onClick={() => handleEdit(user)}
-                            title="Edit user"
-                          >
-                            <UserCog className="size-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Hapus pengguna"
-                            onClick={() => {
-                              if (
-                                confirm(
-                                  `Hapus role ${roleInfo.label} dari ${user.email}?\n\nUser masih bisa login tapi tidak punya akses admin.`,
-                                )
-                              ) {
-                                deleteMutation.mutate(user.user_id);
-                              }
-                            }}
-                            disabled={deleteMutation.isPending}
-                            title="Hapus role"
-                          >
-                            <Trash2 className="size-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={roleInfo.color}>
+                            <Icon className="mr-1.5 size-3.5" />
+                            {roleInfo.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {new Date(user.created_at).toLocaleDateString("id-ID", {
+                            dateStyle: "medium",
+                          })}
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {user.last_sign_in_at
+                            ? new Date(user.last_sign_in_at).toLocaleDateString("id-ID", {
+                                dateStyle: "short",
+                              })
+                            : "-"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label="Ubah pengguna"
+                              onClick={() => handleEdit(user)}
+                              title="Edit user"
+                            >
+                              <UserCog className="size-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label="Hapus pengguna"
+                              onClick={() => {
+                                if (
+                                  confirm(
+                                    `Hapus role ${roleInfo.label} dari ${user.email}?\n\nUser masih bisa login tapi tidak punya akses admin.`,
+                                  )
+                                ) {
+                                  deleteMutation.mutate(user.user_id);
+                                }
+                              }}
+                              disabled={deleteMutation.isPending}
+                              title="Hapus role"
+                            >
+                              <Trash2 className="size-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           ) : (
             <div className="py-12 text-center text-muted-foreground">
               <Users className="mx-auto size-12 text-muted-foreground/50" />

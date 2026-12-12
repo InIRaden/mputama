@@ -96,6 +96,61 @@ export type SustainabilityItem = {
   items?: string[];
 };
 
+export type LandingCustomSectionItem = {
+  title: string;
+  description: string;
+  value?: string;
+  badge?: string;
+  image_url?: string;
+};
+
+export type LandingCustomSection = {
+  id: string;
+  type: "banner" | "features" | "split" | "faq" | "gallery" | "video" | "stats" | "richtext";
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  body?: string;
+  image_url?: string;
+  video_url?: string;
+  cta_label?: string;
+  cta_url?: string;
+  theme?: "light" | "surface" | "dark";
+  items?: LandingCustomSectionItem[];
+};
+
+export type LandingThemeConfig = {
+  primary_color?: string;
+  accent_color?: string;
+  surface_color?: string;
+  border_radius?: string;
+  header_cta_label?: string;
+  header_cta_url?: string;
+  show_top_bar?: boolean;
+};
+
+export type LandingSectionId =
+  | "hero"
+  | "intro"
+  | "services"
+  | "projects"
+  | "news"
+  | "partners"
+  | "testimonials"
+  | "cta"
+  | `custom:${string}`;
+
+export const DEFAULT_LANDING_SECTIONS_ORDER: LandingSectionId[] = [
+  "hero",
+  "intro",
+  "services",
+  "projects",
+  "news",
+  "partners",
+  "testimonials",
+  "cta",
+];
+
 export type PublicSiteSettings = {
   company_name: string;
   company_tagline: string;
@@ -132,6 +187,45 @@ export type PublicSiteSettings = {
   hero_primary_url: string;
   hero_secondary_label: string;
   hero_secondary_url: string;
+  hero_image_url: string;
+  hero_video_url: string;
+  hero_alignment: "left" | "center";
+  hero_height: "compact" | "standard" | "tall";
+  landing_intro_eyebrow: string;
+  landing_intro_title: string;
+  landing_intro_description: string;
+  landing_intro_cta_label: string;
+  landing_intro_cta_url: string;
+  landing_intro_highlights: ValueItem[];
+  landing_services_eyebrow: string;
+  landing_services_title: string;
+  landing_services_subtitle: string;
+  landing_services_cta_label: string;
+  landing_projects_eyebrow: string;
+  landing_projects_title: string;
+  landing_projects_subtitle: string;
+  landing_projects_cta_label: string;
+  landing_news_eyebrow: string;
+  landing_news_title: string;
+  landing_news_subtitle: string;
+  landing_news_cta_label: string;
+  landing_partners_eyebrow: string;
+  landing_partners_title: string;
+  landing_partners_subtitle: string;
+  landing_testimonials_eyebrow: string;
+  landing_testimonials_title: string;
+  landing_testimonials_subtitle: string;
+  landing_cta_eyebrow: string;
+  landing_cta_title: string;
+  landing_cta_description: string;
+  landing_cta_button_label: string;
+  landing_cta_button_url: string;
+  landing_cta_secondary_label: string;
+  landing_cta_secondary_url: string;
+  landing_sections_order: LandingSectionId[];
+  landing_sections_hidden: string[];
+  landing_custom_sections: LandingCustomSection[];
+  landing_theme: LandingThemeConfig;
   sustainability_pillars: SustainabilityItem[];
   csr_programs: ValueItem[];
 };
@@ -184,6 +278,51 @@ const DEFAULT_SETTINGS: PublicSiteSettings = {
   hero_primary_url: "/services",
   hero_secondary_label: "Hubungi Kami",
   hero_secondary_url: "/contact",
+  hero_image_url: "",
+  hero_video_url: "",
+  hero_alignment: "left",
+  hero_height: "standard",
+  landing_intro_eyebrow: "Tentang MPU",
+  landing_intro_title: "Mitra andal untuk kebutuhan instalasi jaringan listrik Anda.",
+  landing_intro_description: "",
+  landing_intro_cta_label: "Pelajari Profil Perusahaan",
+  landing_intro_cta_url: "/about",
+  landing_intro_highlights: [],
+  landing_services_eyebrow: "Layanan Inti",
+  landing_services_title:
+    "Pemasangan jaringan listrik dan layanan pendukung sesuai kebutuhan Anda.",
+  landing_services_subtitle: "",
+  landing_services_cta_label: "Semua Layanan",
+  landing_projects_eyebrow: "Proyek Pilihan",
+  landing_projects_title: "Karya yang menggerakkan Indonesia.",
+  landing_projects_subtitle: "",
+  landing_projects_cta_label: "Semua Proyek",
+  landing_news_eyebrow: "Wawasan Terbaru",
+  landing_news_title: "Informasi praktis dari MPU.",
+  landing_news_subtitle: "",
+  landing_news_cta_label: "Semua Berita",
+  landing_partners_eyebrow: "Mitra Strategis",
+  landing_partners_title: "Kolaborasi yang mendukung pekerjaan kami.",
+  landing_partners_subtitle: "",
+  landing_testimonials_eyebrow: "Testimoni",
+  landing_testimonials_title: "Suara para mitra kami.",
+  landing_testimonials_subtitle: "",
+  landing_cta_eyebrow: "Konsultasi Proyek",
+  landing_cta_title: "Mari diskusikan kebutuhan proyek Anda dengan tim kami.",
+  landing_cta_description:
+    "Sampaikan ruang lingkup, target, dan kebutuhan proyek Anda melalui formulir kontak.",
+  landing_cta_button_label: "Mulai Diskusi",
+  landing_cta_button_url: "/contact",
+  landing_cta_secondary_label: "",
+  landing_cta_secondary_url: "",
+  landing_sections_order: DEFAULT_LANDING_SECTIONS_ORDER,
+  landing_sections_hidden: [],
+  landing_custom_sections: [],
+  landing_theme: {
+    header_cta_label: "Konsultasi Proyek",
+    header_cta_url: "/contact",
+    show_top_bar: true,
+  },
   sustainability_pillars: [],
   csr_programs: [],
 };
@@ -211,6 +350,13 @@ function asString(value: unknown): string {
 function asArray<T>(value: unknown): T[] {
   const decoded = decodeJsonValue(value);
   return Array.isArray(decoded) ? (decoded as T[]) : [];
+}
+
+function asObject<T extends Record<string, unknown>>(value: unknown): Partial<T> {
+  const decoded = decodeJsonValue(value);
+  return decoded && typeof decoded === "object" && !Array.isArray(decoded)
+    ? (decoded as Partial<T>)
+    : {};
 }
 
 function currentOrLegacy(raw: Record<string, unknown>, key: string, legacyValue: unknown): string {
@@ -274,6 +420,82 @@ function normalizeSettings(rows: Array<{ key: string; value: unknown }>): {
     hero_secondary_label:
       asString(raw["hero_secondary_label"]) || DEFAULT_SETTINGS.hero_secondary_label,
     hero_secondary_url: asString(raw["hero_secondary_url"]) || DEFAULT_SETTINGS.hero_secondary_url,
+    hero_image_url: asString(raw["hero_image_url"]),
+    hero_video_url: asString(raw["hero_video_url"]),
+    hero_alignment: asString(raw["hero_alignment"]) === "center" ? "center" : "left",
+    hero_height:
+      asString(raw["hero_height"]) === "compact" || asString(raw["hero_height"]) === "tall"
+        ? (asString(raw["hero_height"]) as "compact" | "tall")
+        : "standard",
+    landing_intro_eyebrow:
+      asString(raw["landing_intro_eyebrow"]) || DEFAULT_SETTINGS.landing_intro_eyebrow,
+    landing_intro_title:
+      asString(raw["landing_intro_title"]) || DEFAULT_SETTINGS.landing_intro_title,
+    landing_intro_description: asString(raw["landing_intro_description"]),
+    landing_intro_cta_label:
+      asString(raw["landing_intro_cta_label"]) || DEFAULT_SETTINGS.landing_intro_cta_label,
+    landing_intro_cta_url:
+      asString(raw["landing_intro_cta_url"]) || DEFAULT_SETTINGS.landing_intro_cta_url,
+    landing_intro_highlights: asArray<ValueItem>(raw["landing_intro_highlights"]),
+    landing_services_eyebrow:
+      asString(raw["landing_services_eyebrow"]) || DEFAULT_SETTINGS.landing_services_eyebrow,
+    landing_services_title:
+      asString(raw["landing_services_title"]) || DEFAULT_SETTINGS.landing_services_title,
+    landing_services_subtitle: asString(raw["landing_services_subtitle"]),
+    landing_services_cta_label:
+      asString(raw["landing_services_cta_label"]) || DEFAULT_SETTINGS.landing_services_cta_label,
+    landing_projects_eyebrow:
+      asString(raw["landing_projects_eyebrow"]) || DEFAULT_SETTINGS.landing_projects_eyebrow,
+    landing_projects_title:
+      asString(raw["landing_projects_title"]) || DEFAULT_SETTINGS.landing_projects_title,
+    landing_projects_subtitle: asString(raw["landing_projects_subtitle"]),
+    landing_projects_cta_label:
+      asString(raw["landing_projects_cta_label"]) || DEFAULT_SETTINGS.landing_projects_cta_label,
+    landing_news_eyebrow:
+      asString(raw["landing_news_eyebrow"]) || DEFAULT_SETTINGS.landing_news_eyebrow,
+    landing_news_title: asString(raw["landing_news_title"]) || DEFAULT_SETTINGS.landing_news_title,
+    landing_news_subtitle: asString(raw["landing_news_subtitle"]),
+    landing_news_cta_label:
+      asString(raw["landing_news_cta_label"]) || DEFAULT_SETTINGS.landing_news_cta_label,
+    landing_partners_eyebrow:
+      asString(raw["landing_partners_eyebrow"]) || DEFAULT_SETTINGS.landing_partners_eyebrow,
+    landing_partners_title:
+      asString(raw["landing_partners_title"]) || DEFAULT_SETTINGS.landing_partners_title,
+    landing_partners_subtitle: asString(raw["landing_partners_subtitle"]),
+    landing_testimonials_eyebrow:
+      asString(raw["landing_testimonials_eyebrow"]) ||
+      DEFAULT_SETTINGS.landing_testimonials_eyebrow,
+    landing_testimonials_title:
+      asString(raw["landing_testimonials_title"]) || DEFAULT_SETTINGS.landing_testimonials_title,
+    landing_testimonials_subtitle: asString(raw["landing_testimonials_subtitle"]),
+    landing_cta_eyebrow:
+      asString(raw["landing_cta_eyebrow"]) || DEFAULT_SETTINGS.landing_cta_eyebrow,
+    landing_cta_title: asString(raw["landing_cta_title"]) || DEFAULT_SETTINGS.landing_cta_title,
+    landing_cta_description:
+      asString(raw["landing_cta_description"]) || DEFAULT_SETTINGS.landing_cta_description,
+    landing_cta_button_label:
+      asString(raw["landing_cta_button_label"]) || DEFAULT_SETTINGS.landing_cta_button_label,
+    landing_cta_button_url:
+      asString(raw["landing_cta_button_url"]) || DEFAULT_SETTINGS.landing_cta_button_url,
+    landing_cta_secondary_label: asString(raw["landing_cta_secondary_label"]),
+    landing_cta_secondary_url: asString(raw["landing_cta_secondary_url"]),
+    landing_sections_order: (() => {
+      const configured = asArray<string>(raw["landing_sections_order"]).filter(
+        (id): id is LandingSectionId => typeof id === "string" && id.trim().length > 0,
+      );
+      return configured.length > 0 ? configured : DEFAULT_LANDING_SECTIONS_ORDER;
+    })(),
+    landing_sections_hidden: asArray<string>(raw["landing_sections_hidden"]).filter(
+      (id) => typeof id === "string" && id.trim().length > 0,
+    ),
+    landing_custom_sections: asArray<LandingCustomSection>(raw["landing_custom_sections"]).filter(
+      (section) =>
+        section && typeof section === "object" && Boolean(section.id) && Boolean(section.title),
+    ),
+    landing_theme: {
+      ...DEFAULT_SETTINGS.landing_theme,
+      ...asObject<LandingThemeConfig>(raw["landing_theme"]),
+    },
     sustainability_pillars: asArray<SustainabilityItem>(raw["sustainability_pillars"]),
     csr_programs: asArray<ValueItem>(raw["csr_programs"]),
   };
@@ -534,9 +756,28 @@ export const submitContactMessage = createServerFn({ method: "POST" })
     const db = createPublicClient();
     const { isSpam: _isSpam, ...message } = data;
     const { error } = await db.from("contacts").insert(message);
-    if (error) throw new Error("Gagal mengirim pesan. Silakan coba lagi.");
-    // Note: Email notification will be triggered automatically via database trigger
-    return { ok: true, message: "Pesan Anda telah terkirim. Kami akan menghubungi Anda segera." };
+    if (error) {
+      console.error("Contact insert failed", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+
+      if (process.env.NODE_ENV === "development") {
+        throw new Error(
+          `Supabase ${error.code || "UNKNOWN"}: ${error.message}${
+            error.details ? ` | ${error.details}` : ""
+          }${error.hint ? ` | ${error.hint}` : ""}`,
+        );
+      }
+
+      throw new Error("Gagal mengirim pesan. Silakan coba lagi.");
+    }
+    return {
+      ok: true,
+      message: "Pesan Anda telah terkirim. Tim kami akan segera menghubungi Anda.",
+    };
   });
 
 export const submitJobApplication = createServerFn({ method: "POST" })

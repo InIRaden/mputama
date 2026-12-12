@@ -11,7 +11,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Loader2, Save, Building2, Phone, Mail, MapPin, Globe, Upload } from "lucide-react";
+import {
+  Loader2,
+  Save,
+  Building2,
+  Phone,
+  Mail,
+  MapPin,
+  Globe,
+  Upload,
+  LayoutTemplate,
+} from "lucide-react";
 import { uploadMedia, logActivity } from "@/lib/admin-api";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
@@ -38,6 +48,35 @@ interface Settings {
   hero_primary_url?: string;
   hero_secondary_label?: string;
   hero_secondary_url?: string;
+  hero_image_url?: string;
+  hero_video_url?: string;
+  hero_alignment?: string;
+  hero_height?: string;
+  landing_intro_eyebrow?: string;
+  landing_intro_title?: string;
+  landing_intro_description?: string;
+  landing_intro_cta_label?: string;
+  landing_intro_cta_url?: string;
+  landing_services_eyebrow?: string;
+  landing_services_title?: string;
+  landing_services_subtitle?: string;
+  landing_projects_eyebrow?: string;
+  landing_projects_title?: string;
+  landing_news_eyebrow?: string;
+  landing_news_title?: string;
+  landing_partners_eyebrow?: string;
+  landing_partners_title?: string;
+  landing_testimonials_eyebrow?: string;
+  landing_testimonials_title?: string;
+  landing_cta_eyebrow?: string;
+  landing_cta_title?: string;
+  landing_cta_description?: string;
+  landing_cta_button_label?: string;
+  landing_cta_button_url?: string;
+  landing_sections_order?: string;
+  landing_sections_hidden?: string;
+  landing_custom_sections?: string;
+  landing_theme?: string;
   stats?: string;
   sustainability_pillars?: string;
   csr_programs?: string;
@@ -75,6 +114,11 @@ const JSON_FIELDS = new Set([
   "stats",
   "sustainability_pillars",
   "csr_programs",
+  "landing_intro_highlights",
+  "landing_sections_order",
+  "landing_sections_hidden",
+  "landing_custom_sections",
+  "landing_theme",
 ]);
 
 function decodeSetting(value: unknown): unknown {
@@ -190,10 +234,14 @@ function SettingsPage() {
 
       <form onSubmit={handleSubmit}>
         <Tabs defaultValue="company" className="space-y-4">
-          <TabsList>
+          <TabsList className="flex h-auto flex-wrap justify-start gap-1">
             <TabsTrigger value="company">
               <Building2 className="mr-2 size-4" />
               Perusahaan
+            </TabsTrigger>
+            <TabsTrigger value="landing">
+              <LayoutTemplate className="mr-2 size-4" />
+              Landing Page
             </TabsTrigger>
             <TabsTrigger value="contact">
               <Phone className="mr-2 size-4" />
@@ -453,6 +501,140 @@ function SettingsPage() {
                   onChange={(value) => setFormData({ ...formData, about_image_url: value })}
                   type="url"
                 />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Landing Page Tab */}
+          <TabsContent value="landing">
+            <Card>
+              <CardHeader>
+                <CardTitle>Konten &amp; Struktur Landing Page</CardTitle>
+                <CardDescription>
+                  Semua teks, media hero, urutan seksi, seksi kustom, dan tema landing page. Anda
+                  juga bisa mengubah seluruh bagian ini secara otomatis lewat AI Agent Studio.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextSetting
+                    id="hero_image_url"
+                    label="URL Gambar Hero"
+                    value={formData.hero_image_url}
+                    onChange={(value) => setFormData({ ...formData, hero_image_url: value })}
+                  />
+                  <TextSetting
+                    id="hero_video_url"
+                    label="URL Video Background Hero (MP4/WebM)"
+                    value={formData.hero_video_url}
+                    onChange={(value) => setFormData({ ...formData, hero_video_url: value })}
+                  />
+                  <TextSetting
+                    id="landing_intro_eyebrow"
+                    label="Eyebrow Seksi Tentang"
+                    value={formData.landing_intro_eyebrow}
+                    onChange={(value) => setFormData({ ...formData, landing_intro_eyebrow: value })}
+                  />
+                  <TextSetting
+                    id="landing_intro_title"
+                    label="Judul Seksi Tentang"
+                    value={formData.landing_intro_title}
+                    onChange={(value) => setFormData({ ...formData, landing_intro_title: value })}
+                  />
+                  <TextSetting
+                    id="landing_services_eyebrow"
+                    label="Eyebrow Seksi Layanan"
+                    value={formData.landing_services_eyebrow}
+                    onChange={(value) =>
+                      setFormData({ ...formData, landing_services_eyebrow: value })
+                    }
+                  />
+                  <TextSetting
+                    id="landing_services_title"
+                    label="Judul Seksi Layanan"
+                    value={formData.landing_services_title}
+                    onChange={(value) =>
+                      setFormData({ ...formData, landing_services_title: value })
+                    }
+                  />
+                  <TextSetting
+                    id="landing_projects_title"
+                    label="Judul Seksi Proyek"
+                    value={formData.landing_projects_title}
+                    onChange={(value) =>
+                      setFormData({ ...formData, landing_projects_title: value })
+                    }
+                  />
+                  <TextSetting
+                    id="landing_news_title"
+                    label="Judul Seksi Berita"
+                    value={formData.landing_news_title}
+                    onChange={(value) => setFormData({ ...formData, landing_news_title: value })}
+                  />
+                  <TextSetting
+                    id="landing_cta_title"
+                    label="Judul Seksi CTA Bawah"
+                    value={formData.landing_cta_title}
+                    onChange={(value) => setFormData({ ...formData, landing_cta_title: value })}
+                  />
+                  <TextSetting
+                    id="landing_cta_button_label"
+                    label="Label Tombol CTA Bawah"
+                    value={formData.landing_cta_button_label}
+                    onChange={(value) =>
+                      setFormData({ ...formData, landing_cta_button_label: value })
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="landing_cta_description">Deskripsi Seksi CTA Bawah</Label>
+                  <Textarea
+                    id="landing_cta_description"
+                    value={formData.landing_cta_description || ""}
+                    onChange={(e) =>
+                      setFormData({ ...formData, landing_cta_description: e.target.value })
+                    }
+                    rows={3}
+                  />
+                </div>
+                <div className="grid gap-4 border-t pt-5 lg:grid-cols-2">
+                  <JsonField
+                    id="landing_sections_order"
+                    label="Urutan Seksi (JSON array)"
+                    value={formData.landing_sections_order}
+                    onChange={(value) =>
+                      setFormData({ ...formData, landing_sections_order: value })
+                    }
+                    placeholder={
+                      '["hero","intro","services","projects","news","partners","testimonials","cta"]'
+                    }
+                  />
+                  <JsonField
+                    id="landing_sections_hidden"
+                    label="Seksi Disembunyikan (JSON array)"
+                    value={formData.landing_sections_hidden}
+                    onChange={(value) =>
+                      setFormData({ ...formData, landing_sections_hidden: value })
+                    }
+                    placeholder={"[]"}
+                  />
+                  <JsonField
+                    id="landing_custom_sections"
+                    label="Seksi Kustom (JSON array)"
+                    value={formData.landing_custom_sections}
+                    onChange={(value) =>
+                      setFormData({ ...formData, landing_custom_sections: value })
+                    }
+                    placeholder={'[{"id":"faq","type":"faq","title":"FAQ","items":[]}]'}
+                  />
+                  <JsonField
+                    id="landing_theme"
+                    label="Konfigurasi Tema (JSON object)"
+                    value={formData.landing_theme}
+                    onChange={(value) => setFormData({ ...formData, landing_theme: value })}
+                    placeholder={'{"primary_color":"#0A2540","accent_color":"#F59E0B"}'}
+                  />
+                </div>
               </CardContent>
             </Card>
           </TabsContent>

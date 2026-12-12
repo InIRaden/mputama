@@ -60,26 +60,30 @@ function AboutPage() {
       {/* Vision & Mission */}
       {showVisionMission && (
         <section className="section-y bg-surface">
-          <div className="container-page grid gap-6 md:grid-cols-2">
+          <div
+            className={`container-page grid gap-6 ${
+              vision.length > 0 && mission.length > 0 ? "md:grid-cols-2" : "max-w-3xl"
+            }`}
+          >
             {vision.length > 0 && (
-              <Card>
+              <Card className="h-full border-border/70 shadow-xs">
                 <CardContent className="p-8">
-                  <div className="grid size-12 place-items-center rounded-md bg-accent text-accent-foreground">
+                  <div className="grid size-12 place-items-center rounded-lg bg-accent text-accent-foreground">
                     <Eye className="size-5" />
                   </div>
                   <h3 className="mt-5 text-xl font-bold">Visi</h3>
-                  <p className="mt-2 text-muted-foreground">{vision}</p>
+                  <p className="mt-2.5 leading-relaxed text-muted-foreground">{vision}</p>
                 </CardContent>
               </Card>
             )}
             {mission.length > 0 && (
-              <Card>
+              <Card className="h-full border-border/70 shadow-xs">
                 <CardContent className="p-8">
-                  <div className="grid size-12 place-items-center rounded-md bg-primary text-primary-foreground">
+                  <div className="grid size-12 place-items-center rounded-lg bg-primary text-primary-foreground">
                     <Target className="size-5" />
                   </div>
                   <h3 className="mt-5 text-xl font-bold">Misi</h3>
-                  <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted-foreground">
+                  <ul className="mt-2.5 list-disc space-y-2 pl-5 leading-relaxed text-muted-foreground">
                     {mission.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
@@ -127,14 +131,14 @@ function AboutPage() {
               <span className="eyebrow">Sejarah</span>
               <h2 className="mt-3 text-3xl font-bold md:text-4xl">Perjalanan kami.</h2>
             </div>
-            <ol className="mt-10 relative border-s-2 border-accent/30 space-y-8 ps-6">
+            <ol className="relative mt-10 ml-3 space-y-8 border-s-2 border-accent/40 ps-7">
               {history.map((h) => (
                 <li key={h.year} className="relative">
-                  <span className="absolute -start-[34px] grid size-6 place-items-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground ring-4 ring-background">
-                    ●
+                  <span className="absolute -start-[37px] top-1 grid size-5 place-items-center rounded-full bg-accent ring-4 ring-surface">
+                    <span className="size-2 rounded-full bg-accent-foreground" />
                   </span>
                   <div className="text-2xl font-bold text-primary">{h.year}</div>
-                  <p className="mt-1 text-muted-foreground">{h.text}</p>
+                  <p className="mt-1 leading-relaxed text-muted-foreground">{h.text}</p>
                 </li>
               ))}
             </ol>

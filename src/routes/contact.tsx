@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Mail, MapPin, Phone, Send } from "lucide-react";
+import { Clock, Mail, MapPin, MessageCircle, Phone, Send } from "lucide-react";
 import { SiteLayout, PageHeader } from "@/components/site/SiteLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -73,40 +73,104 @@ function ContactPage() {
       <section className="section-y">
         <div className="container-page grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <h2 className="text-2xl font-bold">Informasi Kontak</h2>
-            <div className="mt-5 space-y-3 text-sm">
+            <span className="eyebrow">Hubungi Langsung</span>
+            <h2 className="mt-2 text-2xl font-bold md:text-3xl">Informasi Kontak</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Tim kami siap membantu konsultasi teknis, penawaran pekerjaan, maupun kerja sama
+              proyek.
+            </p>
+            <div className="mt-6 space-y-3 text-sm">
               {settings.contact_address && (
-                <p className="flex items-start gap-2.5">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-accent" />
-                  {settings.contact_address}
-                </p>
+                <div className="flex items-start gap-3.5 rounded-xl border border-border/70 bg-surface p-4">
+                  <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+                    <MapPin className="size-4 text-accent" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Alamat Kantor
+                    </div>
+                    <p className="mt-0.5 leading-relaxed text-foreground">
+                      {settings.contact_address}
+                    </p>
+                  </div>
+                </div>
               )}
               {settings.contact_phone && (
                 <a
                   href={`tel:${settings.contact_phone}`}
-                  className="flex items-center gap-2.5 hover:text-accent"
+                  className="flex items-center gap-3.5 rounded-xl border border-border/70 bg-surface p-4 transition-colors hover:border-accent"
                 >
-                  <Phone className="size-4 shrink-0 text-accent" />
-                  {settings.contact_phone}
+                  <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+                    <Phone className="size-4 text-accent" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Telepon
+                    </div>
+                    <div className="mt-0.5 font-medium text-foreground">
+                      {settings.contact_phone}
+                    </div>
+                  </div>
                 </a>
               )}
               {settings.contact_email && (
                 <a
                   href={`mailto:${settings.contact_email}`}
-                  className="flex items-center gap-2.5 hover:text-accent"
+                  className="flex items-center gap-3.5 rounded-xl border border-border/70 bg-surface p-4 transition-colors hover:border-accent"
                 >
-                  <Mail className="size-4 shrink-0 text-accent" />
-                  {settings.contact_email}
+                  <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+                    <Mail className="size-4 text-accent" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Email
+                    </div>
+                    <div className="mt-0.5 font-medium text-foreground">
+                      {settings.contact_email}
+                    </div>
+                  </div>
+                </a>
+              )}
+              {settings.contact_whatsapp && (
+                <a
+                  href={`https://wa.me/${settings.contact_whatsapp.replace(/[^\d]/g, "")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-3.5 rounded-xl border border-border/70 bg-surface p-4 transition-colors hover:border-accent"
+                >
+                  <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+                    <MessageCircle className="size-4 text-accent" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      WhatsApp
+                    </div>
+                    <div className="mt-0.5 font-medium text-foreground">
+                      {settings.contact_whatsapp}
+                    </div>
+                  </div>
                 </a>
               )}
               {settings.office_hours && (
-                <p className="text-muted-foreground">Jam layanan: {settings.office_hours}</p>
+                <div className="flex items-center gap-3.5 rounded-xl border border-border/70 bg-surface p-4">
+                  <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+                    <Clock className="size-4 text-accent" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Jam Layanan
+                    </div>
+                    <div className="mt-0.5 font-medium text-foreground">
+                      {settings.office_hours}
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
           </div>
 
           <div className="lg:col-span-7">
-            <Card className="border-border/60">
+            <Card className="border-border/70 shadow-[var(--shadow-card)]">
               <CardContent className="p-7 md:p-10">
                 <h2 className="text-2xl font-bold">Kirim Pesan</h2>
                 <p className="mt-2 text-sm text-muted-foreground">

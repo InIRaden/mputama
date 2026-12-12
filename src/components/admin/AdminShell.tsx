@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard,
   Wrench,
@@ -18,10 +19,12 @@ import {
   LogOut,
   ExternalLink,
   PanelsTopLeft,
+  Sparkles,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Sidebar,
   SidebarContent,
@@ -36,10 +39,36 @@ import {
 } from "@/components/ui/sidebar";
 import { useAuth, ROLE_LABEL } from "@/hooks/useAuth";
 
-const GROUPS = [
+type AdminNavItem = {
+  to:
+    | "/admin"
+    | "/admin/ai-agent"
+    | "/admin/services"
+    | "/admin/projects"
+    | "/admin/articles"
+    | "/admin/banners"
+    | "/admin/testimonials"
+    | "/admin/partners"
+    | "/admin/jobs"
+    | "/admin/applicants"
+    | "/admin/media"
+    | "/admin/contacts"
+    | "/admin/seo"
+    | "/admin/users"
+    | "/admin/settings"
+    | "/admin/logs";
+  label: string;
+  icon: LucideIcon;
+  badge?: string;
+};
+
+const GROUPS: Array<{ label: string; items: AdminNavItem[] }> = [
   {
-    label: "Ikhtisar",
-    items: [{ to: "/admin", label: "Dashboard", icon: LayoutDashboard }],
+    label: "Ikhtisar & AI",
+    items: [
+      { to: "/admin", label: "Dashboard", icon: LayoutDashboard },
+      { to: "/admin/ai-agent", label: "AI Agent Studio", icon: Sparkles, badge: "AI" },
+    ],
   },
   {
     label: "Konten",
@@ -70,24 +99,31 @@ const GROUPS = [
       { to: "/admin/logs", label: "Activity Log", icon: ScrollText },
     ],
   },
-] as const;
+];
 
 function AdminSidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <Sidebar collapsible="icon">
       <SidebarContent>
-        <div className="flex items-center gap-2 px-4 py-4">
-          <span className="grid size-8 place-items-center rounded-md bg-primary text-primary-foreground text-sm font-bold">
+        <div className="flex items-center gap-2.5 border-b border-sidebar-border/80 px-4 py-4">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sidebar-primary text-sm font-bold text-sidebar-primary-foreground shadow-xs">
             M
           </span>
-          <span className="text-sm font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
-            MPU Content Studio
-          </span>
+          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
+            <span className="block truncate text-sm font-bold tracking-tight text-sidebar-foreground">
+              MPU Content Studio
+            </span>
+            <span className="block truncate text-[10px] uppercase tracking-[0.14em] text-sidebar-foreground/60">
+              Admin Workspace
+            </span>
+          </div>
         </div>
         {GROUPS.map((group) => (
           <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupLabel className="text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/55">
+              {group.label}
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => {
@@ -98,7 +134,12 @@ function AdminSidebar() {
                       <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
                         <Link to={item.to}>
                           <item.icon className="size-4" />
-                          <span>{item.label}</span>
+                          <span className="flex-1 truncate">{item.label}</span>
+                          {item.badge && (
+                            <span className="rounded bg-sidebar-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-sidebar-primary-foreground group-data-[collapsible=icon]:hidden">
+                              {item.badge}
+                            </span>
+                          )}
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -115,8 +156,16 @@ function AdminSidebar() {
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const { user, roles, isStaff, loading } = useAuth();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const currentNavLabel =
+    GROUPS.flatMap((g) => g.items).find((item) =>
+      item.to === "/admin" ? pathname === "/admin" : pathname.startsWith(item.to),
+    )?.label ?? "Panel Administrasi";
+
+  const isAiPage = pathname.startsWith("/admin/ai-agent");
 
   const signOut = async () => {
     await queryClient.cancelQueries();
@@ -129,32 +178,56 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-muted/30">
         <AdminSidebar />
-        <div className="flex flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b bg-background px-4">
-            <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border/80 bg-background/95 px-4 backdrop-blur-md">
+            <div className="flex min-w-0 items-center gap-2.5">
               <SidebarTrigger />
-              <span className="text-sm font-medium text-muted-foreground">Panel Administrasi</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="hidden text-xs text-muted-foreground sm:inline">
-                {user?.email}
-                {roles.length > 0 && ` · ${roles.map((r) => ROLE_LABEL[r]).join(", ")}`}
+              <span className="h-4 w-px bg-border" />
+              <span className="truncate text-sm font-semibold text-foreground">
+                {currentNavLabel}
               </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {!isAiPage && (
+                <Button
+                  asChild
+                  size="sm"
+                  className="hidden bg-accent font-semibold text-accent-foreground hover:bg-accent/90 sm:inline-flex"
+                >
+                  <Link to="/admin/ai-agent">
+                    <Sparkles className="mr-1.5 size-3.5" /> AI Agent
+                  </Link>
+                </Button>
+              )}
+              <div className="hidden items-center gap-2 rounded-md border border-border/70 bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground lg:flex">
+                <span className="max-w-[180px] truncate font-medium text-foreground">
+                  {user?.email}
+                </span>
+                {roles.length > 0 && (
+                  <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-semibold">
+                    {roles.map((r) => ROLE_LABEL[r]).join(", ")}
+                  </Badge>
+                )}
+              </div>
               <Button asChild variant="ghost" size="sm">
                 <Link to="/">
-                  <ExternalLink className="mr-1.5 size-4" /> Lihat Situs
+                  <ExternalLink className="mr-1.5 size-4" />
+                  <span className="hidden sm:inline">Lihat Situs</span>
                 </Link>
               </Button>
               <Button variant="outline" size="sm" onClick={signOut}>
-                <LogOut className="mr-1.5 size-4" /> Keluar
+                <LogOut className="mr-1.5 size-4" />
+                <span className="hidden sm:inline">Keluar</span>
               </Button>
             </div>
           </header>
-          <main className="flex-1 p-4 md:p-6">
+          <main className={`flex-1 ${isAiPage ? "p-3 md:p-4" : "p-4 md:p-6"}`}>
             {loading ? (
-              <p className="text-sm text-muted-foreground">Memuat…</p>
+              <div className="flex items-center justify-center py-20 text-sm text-muted-foreground">
+                Memuat ruang kerja…
+              </div>
             ) : !isStaff ? (
-              <div className="mx-auto max-w-lg rounded-lg border bg-background p-8 text-center">
+              <div className="mx-auto max-w-lg rounded-xl border bg-background p-8 text-center shadow-xs">
                 <h2 className="text-lg font-semibold">Akun belum memiliki peran</h2>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Akun <strong>{user?.email}</strong> belum diberi peran akses. Hubungi Super Admin
@@ -186,7 +259,7 @@ export function PageTitle({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-bold tracking-tight md:text-2xl">{title}</h1>
+        <h1 className="text-xl font-bold tracking-tight text-foreground md:text-2xl">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
       {action}

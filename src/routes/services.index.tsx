@@ -23,9 +23,14 @@ function ServicesPage() {
       <section className="section-y">
         <div className="container-page grid gap-6 md:grid-cols-2">
           {services.map((s) => (
-            <Link key={s.slug} to="/services/$slug" params={{ slug: s.slug }}>
-              <Card className="group h-full overflow-hidden border-border/60 transition hover:border-accent hover:shadow-[var(--shadow-card)]">
-                <div className="aspect-[16/9] overflow-hidden">
+            <Link
+              key={s.slug}
+              to="/services/$slug"
+              params={{ slug: s.slug }}
+              className="block h-full"
+            >
+              <Card className="group flex h-full flex-col overflow-hidden border-border/70 transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-[var(--shadow-card)]">
+                <div className="aspect-[16/9] overflow-hidden bg-muted">
                   <ContentImage
                     src={serviceVisual(s.slug, s.image_url)}
                     alt={`Ilustrasi ${s.title}`}
@@ -35,21 +40,28 @@ function ServicesPage() {
                     className="size-full object-cover transition duration-700 group-hover:scale-105"
                   />
                 </div>
-                <CardContent className="p-8">
-                  <h3 className="text-xl font-bold group-hover:text-accent">{s.title}</h3>
-                  <p className="mt-3 text-muted-foreground">{s.short_description}</p>
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {s.capabilities.map((c) => (
-                      <span
-                        key={c}
-                        className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
-                      >
-                        {c}
-                      </span>
-                    ))}
-                  </div>
-                  <span className="mt-6 inline-flex items-center text-sm font-semibold text-primary group-hover:text-accent">
-                    Pelajari selengkapnya <ArrowRight className="ml-1 size-4" />
+                <CardContent className="flex flex-1 flex-col p-7 md:p-8">
+                  <h3 className="text-xl font-bold leading-snug transition-colors group-hover:text-accent">
+                    {s.title}
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-base">
+                    {s.short_description}
+                  </p>
+                  {s.capabilities.length > 0 && (
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      {s.capabilities.map((c) => (
+                        <span
+                          key={c}
+                          className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
+                        >
+                          {c}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <span className="mt-auto inline-flex items-center pt-6 text-sm font-semibold text-primary transition-colors group-hover:text-accent">
+                    Pelajari selengkapnya{" "}
+                    <ArrowRight className="ml-1.5 size-4 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </CardContent>
               </Card>
@@ -57,7 +69,7 @@ function ServicesPage() {
           ))}
         </div>
         {services.length === 0 && (
-          <div className="container-page py-8 text-center text-muted-foreground">
+          <div className="container-page rounded-xl border border-dashed border-border py-14 text-center text-muted-foreground">
             Informasi layanan sedang diperbarui. Silakan hubungi kami untuk mendiskusikan kebutuhan
             Anda.
           </div>

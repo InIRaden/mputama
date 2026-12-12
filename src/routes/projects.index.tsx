@@ -79,9 +79,14 @@ function ProjectsPage() {
 
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filtered.map((p) => (
-              <Link key={p.slug} to="/projects/$slug" params={{ slug: p.slug }} className="group">
-                <Card className="h-full overflow-hidden border-border/60 transition hover:shadow-[var(--shadow-card)]">
-                  <div className="relative aspect-[4/3] overflow-hidden">
+              <Link
+                key={p.slug}
+                to="/projects/$slug"
+                params={{ slug: p.slug }}
+                className="group block h-full"
+              >
+                <Card className="flex h-full flex-col overflow-hidden border-border/70 transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-[var(--shadow-card)]">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-muted">
                     <ContentImage
                       src={projectVisual(p.slug, p.image_url)}
                       alt={p.name}
@@ -90,22 +95,24 @@ function ProjectsPage() {
                       loading="lazy"
                       className="size-full object-cover transition duration-700 group-hover:scale-105"
                     />
-                    <Badge className="absolute left-4 top-4 bg-accent text-accent-foreground hover:bg-accent">
+                    <Badge className="absolute left-4 top-4 bg-accent text-accent-foreground shadow-xs hover:bg-accent">
                       {isFounderExperience(p) ? "Pengalaman Pendiri" : p.category}
                     </Badge>
                   </div>
-                  <CardContent className="p-6">
-                    <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                      {[p.client, p.year].filter(Boolean).join(" · ")}
-                    </div>
-                    <h3 className="mt-2 text-lg font-bold leading-snug group-hover:text-accent">
+                  <CardContent className="flex flex-1 flex-col p-6">
+                    {(p.client || p.year) && (
+                      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                        {[p.client, p.year].filter(Boolean).join(" · ")}
+                      </div>
+                    )}
+                    <h3 className="mt-2 line-clamp-2 text-lg font-bold leading-snug transition-colors group-hover:text-accent">
                       {p.name}
                     </h3>
                     {p.location && (
                       <p className="mt-2 text-sm text-muted-foreground">{p.location}</p>
                     )}
                     {p.value && (
-                      <p className="mt-3 text-sm font-semibold text-primary">{p.value}</p>
+                      <p className="mt-auto pt-4 text-sm font-semibold text-primary">{p.value}</p>
                     )}
                   </CardContent>
                 </Card>

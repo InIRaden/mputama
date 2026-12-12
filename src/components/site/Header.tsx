@@ -1,8 +1,8 @@
 import { getRouteApi, Link, useRouterState } from "@tanstack/react-router";
-import { Menu, X, Phone, Mail, MapPin, ChevronDown, Building2 } from "lucide-react";
+import { Menu, X, Phone, Mail, MapPin, ChevronDown, ArrowRight, Building2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -18,14 +18,8 @@ const rootRoute = getRouteApi("__root__");
 const NAV_ITEMS = [
   { to: "/", label: "Beranda" },
   { to: "/about", label: "Tentang Kami" },
-  {
-    label: "Layanan",
-    children: "services", // Will fetch from DB
-  },
-  {
-    label: "Proyek",
-    children: "projects", // Will fetch from DB
-  },
+  { label: "Layanan", children: "services" as const },
+  { to: "/projects", label: "Proyek" },
   { to: "/news", label: "Berita" },
   { to: "/careers", label: "Karir" },
   { to: "/sustainability", label: "Sustainability" },
@@ -36,156 +30,176 @@ export function Header() {
   const { services, settings } = rootRoute.useLoaderData();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
+  const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const logoUrl = safePublicUrl(settings.logo_url);
 
-  // Handle scroll effect
+  const hasTopBarInfo = Boolean(
+    settings.contact_phone || settings.contact_email || settings.contact_address,
+  );
+  const showTopBar = settings.landing_theme?.show_top_bar !== false && hasTopBarInfo;
+  const headerCtaLabel = settings.landing_theme?.header_cta_label || "Konsultasi Proyek";
+  const headerCtaUrl = safePublicUrl(settings.landing_theme?.header_cta_url) || "/contact";
+  const isInternalCta = headerCtaUrl.startsWith("/");
+
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
-    };
-    window.addEventListener("scroll", handleScroll);
+    const handleScroll = () => setScrolled(window.scrollY > 16);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  const servicesActive = pathname.startsWith("/services");
 
   return (
     <header
       className={`sticky top-0 z-50 transition-all duration-300 ${
         scrolled
-          ? "border-b border-border/60 bg-background/95 shadow-sm backdrop-blur-md"
-          : "border-b border-border/40 bg-background/90 backdrop-blur-sm"
+          ? "border-b border-border/80 bg-background/95 shadow-sm backdrop-blur-md"
+          : "border-b border-border/50 bg-background/90 backdrop-blur-md"
       }`}
     >
-      {/* Top Bar - Contact Info */}
-      <div className="hidden border-b border-border/40 bg-gradient-to-r from-primary to-primary/90 text-primary-foreground md:block">
-        <div className="container mx-auto max-w-7xl px-4">
-          <div className="flex h-10 items-center justify-between text-xs">
-            <div className="flex items-center gap-6">
-              {settings.contact_phone && (
-                <a
-                  href={`tel:${settings.contact_phone}`}
-                  className="inline-flex items-center gap-1.5 transition-opacity hover:opacity-80"
-                >
-                  <Phone className="size-3.5" />
-                  <span>{settings.contact_phone}</span>
-                </a>
-              )}
-              {settings.contact_email && (
-                <a
-                  href={`mailto:${settings.contact_email}`}
-                  className="inline-flex items-center gap-1.5 transition-opacity hover:opacity-80"
-                >
-                  <Mail className="size-3.5" />
-                  <span>{settings.contact_email}</span>
-                </a>
-              )}
+      {/* Top Bar - Only shown when contact info is available and enabled */}
+      {showTopBar && (
+        <div className="hidden border-b border-white/10 bg-primary text-primary-foreground md:block">
+          <div className="container-page">
+            <div className="flex h-9 items-center justify-between gap-4 text-xs">
+              <div className="flex min-w-0 items-center gap-5">
+                {settings.contact_phone && (
+                  <a
+                    href={`tel:${settings.contact_phone}`}
+                    className="inline-flex shrink-0 items-center gap-1.5 text-primary-foreground/90 transition-colors hover:text-accent"
+                  >
+                    <Phone className="size-3.5 text-accent" />
+                    <span>{settings.contact_phone}</span>
+                  </a>
+                )}
+                {settings.contact_email && (
+                  <a
+                    href={`mailto:${settings.contact_email}`}
+                    className="inline-flex shrink-0 items-center gap-1.5 text-primary-foreground/90 transition-colors hover:text-accent"
+                  >
+                    <Mail className="size-3.5 text-accent" />
+                    <span>{settings.contact_email}</span>
+                  </a>
+                )}
+              </div>
               {settings.contact_address && (
-                <span className="inline-flex items-center gap-1.5 opacity-90">
-                  <MapPin className="size-3.5" />
-                  <span>{settings.contact_address}</span>
+                <span className="inline-flex min-w-0 items-center gap-1.5 text-primary-foreground/80">
+                  <MapPin className="size-3.5 shrink-0 text-accent" />
+                  <span className="truncate max-w-md">{settings.contact_address}</span>
                 </span>
               )}
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Main Navigation */}
-      <div className="container mx-auto max-w-7xl px-4">
-        <div className="flex h-16 items-center justify-between gap-4 lg:h-20">
-          {/* Logo */}
-          <Link
-            to="/"
-            className="group flex items-center gap-3 transition-transform hover:scale-[1.02]"
-          >
+      <div className="container-page">
+        <div className="flex h-16 items-center justify-between gap-4 lg:h-[4.5rem]">
+          {/* Brand Logo */}
+          <Link to="/" className="group flex min-w-0 shrink-0 items-center gap-3">
             {logoUrl ? (
               <img
                 src={logoUrl}
                 alt={`Logo ${settings.company_name}`}
-                className="h-11 w-auto object-contain lg:h-14"
+                className="h-10 w-auto shrink-0 object-contain lg:h-11"
               />
             ) : (
-              <div className="relative">
-                <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-primary to-accent opacity-20 blur-sm transition-opacity group-hover:opacity-30" />
-                <span className="relative grid size-11 place-items-center rounded-lg bg-gradient-to-br from-primary to-accent text-primary-foreground font-bold text-xl shadow-md">
-                  M
-                </span>
-              </div>
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-lg font-bold text-primary-foreground shadow-sm ring-1 ring-accent/30 transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
+                M
+              </span>
             )}
-            <span className="hidden sm:flex flex-col leading-tight">
-              <span className="text-base font-bold tracking-tight lg:text-lg">
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate text-sm font-bold tracking-tight text-foreground sm:text-base">
                 {settings.company_name}
               </span>
-              <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                {settings.company_tagline}
-              </span>
+              {settings.company_tagline && (
+                <span className="hidden max-w-[230px] truncate text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground sm:block xl:max-w-[280px]">
+                  {settings.company_tagline}
+                </span>
+              )}
             </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Navigasi Utama" className="hidden items-center gap-0.5 lg:flex">
             {NAV_ITEMS.map((item) => {
-              if ("children" in item && item.children === "services" && services) {
+              if ("children" in item && item.children === "services") {
+                if (!services || services.length === 0) {
+                  return (
+                    <Link
+                      key="services-link"
+                      to="/services"
+                      className={`relative rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                        servicesActive
+                          ? "text-foreground"
+                          : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                      }`}
+                    >
+                      Layanan
+                      {servicesActive && (
+                        <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-accent" />
+                      )}
+                    </Link>
+                  );
+                }
+
                 return (
                   <NavigationMenu key="services">
                     <NavigationMenuList>
                       <NavigationMenuItem>
-                        <NavigationMenuTrigger className="text-sm font-medium">
+                        <NavigationMenuTrigger
+                          className={`relative h-9 rounded-md bg-transparent px-3 py-2 text-sm font-medium shadow-none hover:bg-secondary/60 focus:bg-secondary/60 data-[state=open]:bg-secondary/60 ${
+                            servicesActive
+                              ? "text-foreground"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
                           Layanan
+                          {servicesActive && (
+                            <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-accent" />
+                          )}
                         </NavigationMenuTrigger>
                         <NavigationMenuContent>
-                          <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2">
-                            {services.map((service) => (
-                              <li key={service.id}>
-                                <NavigationMenuLink asChild>
+                          <div className="w-[460px] p-3 lg:w-[540px]">
+                            <div className="grid gap-1.5 sm:grid-cols-2">
+                              {services.slice(0, 6).map((service) => (
+                                <NavigationMenuLink key={service.id} asChild>
                                   <Link
                                     to="/services/$slug"
                                     params={{ slug: service.slug }}
-                                    className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                                    className="group/item block select-none rounded-lg p-3 leading-snug no-underline outline-none transition-colors hover:bg-secondary focus:bg-secondary"
                                   >
-                                    <div className="flex items-center gap-2">
-                                      <div className="text-sm font-medium leading-none">
-                                        {service.title}
-                                      </div>
+                                    <div className="text-sm font-semibold text-foreground group-hover/item:text-primary">
+                                      {service.title}
                                     </div>
+                                    {service.short_description && (
+                                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                                        {service.short_description}
+                                      </p>
+                                    )}
                                   </Link>
                                 </NavigationMenuLink>
-                              </li>
-                            ))}
-                            <li>
+                              ))}
+                            </div>
+                            <div className="mt-2 border-t border-border/70 pt-2">
                               <NavigationMenuLink asChild>
                                 <Link
                                   to="/services"
-                                  className="block select-none space-y-1 rounded-md border border-dashed p-3 text-center leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                                  className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent/15"
                                 >
-                                  <div className="text-sm font-medium">Lihat Semua Layanan →</div>
+                                  <span>Lihat Semua Layanan</span>
+                                  <ArrowRight className="size-3.5" />
                                 </Link>
                               </NavigationMenuLink>
-                            </li>
-                          </ul>
+                            </div>
+                          </div>
                         </NavigationMenuContent>
                       </NavigationMenuItem>
                     </NavigationMenuList>
                   </NavigationMenu>
-                );
-              }
-
-              if ("children" in item && item.children === "projects") {
-                return (
-                  <Link
-                    key="projects"
-                    to="/projects"
-                    className={`relative rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-                      pathname.startsWith("/projects")
-                        ? "text-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Proyek
-                    {pathname.startsWith("/projects") && (
-                      <span className="absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-accent" />
-                    )}
-                  </Link>
                 );
               }
 
@@ -195,13 +209,15 @@ export function Header() {
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`relative rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-                      active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                    className={`relative rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                      active
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                     }`}
                   >
                     {item.label}
                     {active && (
-                      <span className="absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-accent" />
+                      <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-accent" />
                     )}
                   </Link>
                 );
@@ -210,80 +226,115 @@ export function Header() {
             })}
           </nav>
 
-          {/* CTA Button */}
-          <div className="hidden items-center gap-3 lg:flex">
+          {/* Desktop CTA Button */}
+          <div className="hidden shrink-0 items-center lg:flex">
             <Button
               asChild
-              variant="default"
-              className="bg-gradient-to-r from-accent to-accent/90 text-accent-foreground shadow-md transition-all hover:scale-105 hover:shadow-lg"
+              size="sm"
+              className="h-9 bg-accent px-4 font-semibold text-accent-foreground shadow-sm transition-all hover:bg-accent/90 hover:shadow"
             >
-              <Link to="/contact">
-                <Building2 className="mr-2 size-4" />
-                Konsultasi Proyek
-              </Link>
+              {isInternalCta ? (
+                <Link to={headerCtaUrl}>
+                  <Building2 className="mr-1.5 size-4" />
+                  {headerCtaLabel}
+                </Link>
+              ) : (
+                <a href={headerCtaUrl}>
+                  <Building2 className="mr-1.5 size-4" />
+                  {headerCtaLabel}
+                </a>
+              )}
             </Button>
           </div>
 
           {/* Mobile Menu */}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild className="lg:hidden">
-              <Button variant="ghost" size="icon" aria-label="Buka menu" className="relative">
+              <Button variant="ghost" size="icon" aria-label="Buka menu navigasi">
                 {open ? <X className="size-5" /> : <Menu className="size-5" />}
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[90%] max-w-sm p-0">
+            <SheetContent side="right" className="w-[88%] max-w-sm p-0">
+              <SheetTitle className="sr-only">Menu Navigasi {settings.company_name}</SheetTitle>
               <div className="flex h-full flex-col">
                 {/* Mobile Header */}
-                <div className="border-b bg-gradient-to-r from-primary/5 to-accent/5 p-5">
+                <div className="border-b border-border/70 bg-surface px-5 py-4 pr-12">
                   <div className="flex items-center gap-3">
                     {logoUrl ? (
                       <img
                         src={logoUrl}
                         alt={`Logo ${settings.company_name}`}
-                        className="h-8 w-auto object-contain"
+                        className="h-9 w-auto shrink-0 object-contain"
                       />
                     ) : (
-                      <span className="grid size-8 place-items-center rounded-md bg-gradient-to-br from-primary to-accent text-primary-foreground font-bold text-sm">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
                         M
                       </span>
                     )}
-                    <div>
-                      <span className="text-lg font-bold tracking-tight block">
+                    <div className="min-w-0">
+                      <span className="block truncate text-sm font-bold tracking-tight text-foreground">
                         {settings.company_name}
                       </span>
-                      <p className="text-xs text-muted-foreground">{settings.company_tagline}</p>
+                      {settings.company_tagline && (
+                        <p className="truncate text-xs text-muted-foreground">
+                          {settings.company_tagline}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
 
                 {/* Mobile Navigation */}
-                <nav className="flex-1 overflow-y-auto p-4">
+                <nav className="flex-1 overflow-y-auto px-3 py-4">
                   <div className="space-y-1">
                     {NAV_ITEMS.map((item) => {
-                      if ("children" in item && item.children === "services" && services) {
+                      if ("children" in item && item.children === "services") {
                         return (
-                          <div key="services" className="space-y-1">
-                            <Link
-                              to="/services"
-                              onClick={() => setOpen(false)}
-                              className="flex items-center justify-between rounded-md px-4 py-3 text-base font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
-                            >
-                              Layanan
-                              <ChevronDown className="size-4" />
-                            </Link>
-                            <div className="ml-4 space-y-1 border-l-2 border-border pl-3">
-                              {services.map((service) => (
-                                <Link
-                                  key={service.id}
-                                  to="/services/$slug"
-                                  params={{ slug: service.slug }}
-                                  onClick={() => setOpen(false)}
-                                  className="block rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
+                          <div key="mobile-services" className="space-y-1">
+                            <div className="flex items-center gap-1">
+                              <Link
+                                to="/services"
+                                onClick={() => setOpen(false)}
+                                className={`flex-1 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                                  servicesActive
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-foreground/85 hover:bg-secondary"
+                                }`}
+                              >
+                                Layanan
+                              </Link>
+                              {services && services.length > 0 && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="size-9 shrink-0"
+                                  aria-label="Tampilkan daftar layanan"
+                                  onClick={() => setMobileServicesOpen((prev) => !prev)}
                                 >
-                                  {service.title}
-                                </Link>
-                              ))}
+                                  <ChevronDown
+                                    className={`size-4 transition-transform ${
+                                      mobileServicesOpen ? "rotate-180" : ""
+                                    }`}
+                                  />
+                                </Button>
+                              )}
                             </div>
+                            {mobileServicesOpen && services && services.length > 0 && (
+                              <div className="ml-3 space-y-0.5 border-l-2 border-accent/40 pl-3">
+                                {services.map((service) => (
+                                  <Link
+                                    key={service.id}
+                                    to="/services/$slug"
+                                    params={{ slug: service.slug }}
+                                    onClick={() => setOpen(false)}
+                                    className="block rounded-md px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                                  >
+                                    {service.title}
+                                  </Link>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         );
                       }
@@ -296,10 +347,10 @@ export function Header() {
                             key={item.to}
                             to={item.to}
                             onClick={() => setOpen(false)}
-                            className={`block rounded-md px-4 py-3 text-base font-medium transition-colors ${
+                            className={`block rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
                               active
-                                ? "bg-accent text-accent-foreground"
-                                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                                ? "bg-primary text-primary-foreground"
+                                : "text-foreground/85 hover:bg-secondary"
                             }`}
                           >
                             {item.label}
@@ -312,21 +363,40 @@ export function Header() {
                 </nav>
 
                 {/* Mobile Footer */}
-                <div className="border-t bg-muted/30 p-4 space-y-3">
+                <div className="space-y-3 border-t border-border/70 bg-surface p-4">
                   {settings.contact_phone && (
                     <a
                       href={`tel:${settings.contact_phone}`}
-                      className="flex items-center gap-2 text-sm text-muted-foreground"
+                      className="flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground"
                     >
-                      <Phone className="size-4" />
+                      <Phone className="size-3.5 text-accent" />
                       {settings.contact_phone}
                     </a>
                   )}
-                  <Button asChild className="w-full bg-gradient-to-r from-accent to-accent/90">
-                    <Link to="/contact" onClick={() => setOpen(false)}>
-                      <Building2 className="mr-2 size-4" />
-                      Konsultasi Proyek
-                    </Link>
+                  {settings.contact_email && (
+                    <a
+                      href={`mailto:${settings.contact_email}`}
+                      className="flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+                    >
+                      <Mail className="size-3.5 text-accent" />
+                      {settings.contact_email}
+                    </a>
+                  )}
+                  <Button
+                    asChild
+                    className="w-full bg-accent font-semibold text-accent-foreground hover:bg-accent/90"
+                  >
+                    {isInternalCta ? (
+                      <Link to={headerCtaUrl} onClick={() => setOpen(false)}>
+                        <Building2 className="mr-2 size-4" />
+                        {headerCtaLabel}
+                      </Link>
+                    ) : (
+                      <a href={headerCtaUrl} onClick={() => setOpen(false)}>
+                        <Building2 className="mr-2 size-4" />
+                        {headerCtaLabel}
+                      </a>
+                    )}
                   </Button>
                 </div>
               </div>

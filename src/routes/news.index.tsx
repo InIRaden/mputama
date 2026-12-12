@@ -62,26 +62,42 @@ function NewsPage() {
 
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {rest.map((a) => (
-              <Link key={a.slug} to="/news/$slug" params={{ slug: a.slug }} className="group">
-                <Card className="h-full overflow-hidden border-border/60">
-                  <div className="aspect-[16/10] overflow-hidden">
+              <Link
+                key={a.slug}
+                to="/news/$slug"
+                params={{ slug: a.slug }}
+                className="group block h-full"
+              >
+                <Card className="flex h-full flex-col overflow-hidden border-border/70 transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-[var(--shadow-card)]">
+                  <div className="aspect-[16/10] overflow-hidden bg-muted">
                     <ContentImage
                       src={articleVisual(a.slug, a.image_url)}
                       alt={a.title}
                       width={1280}
                       height={800}
                       loading="lazy"
-                      className="size-full object-cover transition group-hover:scale-105"
+                      className="size-full object-cover transition duration-700 group-hover:scale-105"
                     />
                   </div>
-                  <CardContent className="p-6">
-                    <Badge variant="outline" className="border-accent text-accent">
-                      {a.category}
-                    </Badge>
-                    <h3 className="mt-3 text-lg font-bold leading-snug group-hover:text-accent">
+                  <CardContent className="flex flex-1 flex-col p-6">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <Badge variant="outline" className="border-accent/60 text-accent">
+                        {a.category}
+                      </Badge>
+                      <span>
+                        {new Date(a.published_at).toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 line-clamp-2 text-lg font-bold leading-snug transition-colors group-hover:text-accent">
                       {a.title}
                     </h3>
-                    <p className="mt-2 text-sm text-muted-foreground">{a.excerpt}</p>
+                    <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-muted-foreground">
+                      {a.excerpt}
+                    </p>
                   </CardContent>
                 </Card>
               </Link>

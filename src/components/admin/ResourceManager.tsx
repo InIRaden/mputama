@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Trash2, Search as SearchIcon, Loader2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Search as SearchIcon, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -240,84 +240,100 @@ export function ResourceManager({
         )}
       </div>
 
-      <div className="rounded-lg border bg-background">
-        <div className="flex items-center gap-2 border-b p-3">
-          <SearchIcon className="size-4 text-muted-foreground" />
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-2xs">
+        <div className="flex items-center gap-2 border-b bg-muted/20 px-3 py-2.5">
+          <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari…"
-            className="h-8 border-0 shadow-none focus-visible:ring-0"
+            placeholder="Cari data…"
+            className="h-8 border-0 bg-transparent shadow-none focus-visible:ring-0"
           />
-          <Badge variant="secondary">{filtered.length} data</Badge>
+          {search && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-7 shrink-0"
+              onClick={() => setSearch("")}
+              aria-label="Hapus pencarian"
+            >
+              <X className="size-3.5" />
+            </Button>
+          )}
+          <Badge variant="secondary" className="shrink-0">
+            {filtered.length} data
+          </Badge>
         </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {columns.map((c) => (
-                <TableHead key={c.name}>{c.label}</TableHead>
-              ))}
-              <TableHead className="w-24 text-right">Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell
-                  colSpan={columns.length + 1}
-                  className="py-10 text-center text-muted-foreground"
-                >
-                  Memuat data…
-                </TableCell>
+                {columns.map((c) => (
+                  <TableHead key={c.name}>{c.label}</TableHead>
+                ))}
+                {canWrite && <TableHead className="w-24 text-right">Aksi</TableHead>}
               </TableRow>
-            ) : filtered.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length + 1}
-                  className="py-10 text-center text-muted-foreground"
-                >
-                  Belum ada data.
-                </TableCell>
-              </TableRow>
-            ) : (
-              filtered.map((row) => (
-                <TableRow key={row["id"] as string}>
-                  {columns.map((c) => (
-                    <TableCell key={c.name} className="max-w-72 truncate">
-                      {c.render ? c.render(row) : String(row[c.name] ?? "—")}
-                    </TableCell>
-                  ))}
-                  <TableCell className="text-right">
-                    {canWrite && (
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8"
-                          onClick={() => startEdit(row)}
-                          aria-label={`Ubah ${title}`}
-                          title={`Ubah ${title}`}
-                        >
-                          <Pencil className="size-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8 text-destructive"
-                          onClick={() => setDeleteId(row["id"] as string)}
-                          aria-label={`Hapus ${title}`}
-                          title={`Hapus ${title}`}
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </div>
-                    )}
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length + (canWrite ? 1 : 0)}
+                    className="py-12 text-center text-muted-foreground"
+                  >
+                    Memuat data…
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length + (canWrite ? 1 : 0)}
+                    className="py-12 text-center text-muted-foreground"
+                  >
+                    {search ? "Tidak ada data yang cocok dengan pencarian." : "Belum ada data."}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtered.map((row) => (
+                  <TableRow key={row["id"] as string}>
+                    {columns.map((c) => (
+                      <TableCell key={c.name} className="max-w-72 truncate">
+                        {c.render ? c.render(row) : String(row[c.name] ?? "—")}
+                      </TableCell>
+                    ))}
+                    {canWrite && (
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            onClick={() => startEdit(row)}
+                            aria-label={`Ubah ${title}`}
+                            title={`Ubah ${title}`}
+                          >
+                            <Pencil className="size-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-destructive hover:text-destructive"
+                            onClick={() => setDeleteId(row["id"] as string)}
+                            aria-label={`Hapus ${title}`}
+                            title={`Hapus ${title}`}
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
