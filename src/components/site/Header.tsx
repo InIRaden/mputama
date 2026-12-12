@@ -63,8 +63,8 @@ export function Header() {
       {showTopBar && (
         <div className="hidden border-b border-white/10 bg-primary text-primary-foreground md:block">
           <div className="container-page">
-            <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-6 gap-y-1.5 py-2 text-xs">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <div className="flex min-h-9 flex-nowrap items-center justify-between gap-x-6 gap-y-1.5 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 shrink-0">
                 {settings.contact_phone && (
                   <a
                     href={`tel:${settings.contact_phone}`}
@@ -85,7 +85,7 @@ export function Header() {
                 )}
               </div>
               {settings.contact_address && (
-                <span className="inline-flex items-start gap-1.5 text-primary-foreground/85">
+                <span className="inline-flex max-w-xl items-start justify-end gap-1.5 text-right text-primary-foreground/85">
                   <MapPin className="mt-0.5 size-3.5 shrink-0 text-accent" />
                   <span className="leading-snug">{settings.contact_address}</span>
                 </span>
@@ -116,7 +116,7 @@ export function Header() {
                 {settings.company_name}
               </span>
               {settings.company_tagline && (
-                <span className="mt-0.5 hidden max-w-[260px] text-[10px] font-medium uppercase leading-snug tracking-[0.12em] text-muted-foreground sm:block lg:max-w-[240px] xl:max-w-[320px]">
+                <span className="mt-0.5 hidden max-w-[260px] text-[10px] font-medium uppercase leading-snug tracking-[0.12em] text-muted-foreground sm:block lg:max-w-[260px] xl:max-w-[320px]">
                   {settings.company_tagline}
                 </span>
               )}
