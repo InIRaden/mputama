@@ -80,7 +80,12 @@ function HomePage() {
   const { services, projects, articles, testimonials, partners, stats, settings, banner } =
     Route.useLoaderData();
 
-  const featured = projects.filter((p) => p.featured);
+  const featuredProjects = projects.filter((p) => p.featured);
+  const nonFeaturedProjects = projects.filter((p) => !p.featured);
+  const featured =
+    featuredProjects.length >= 3
+      ? featuredProjects
+      : [...featuredProjects, ...nonFeaturedProjects].slice(0, Math.min(3, projects.length));
   const heroTitle = banner?.title || settings.hero_title;
   const heroDescription = banner?.subtitle || settings.hero_description;
   const heroImage = banner?.image_url || settings.hero_image_url || heroElectricalImage;
@@ -394,13 +399,13 @@ function HomePage() {
                             {[p.client, p.year].filter(Boolean).join(" · ")}
                           </div>
                         )}
-                        <h3 className="mt-2 line-clamp-2 text-lg font-bold leading-snug transition-colors group-hover:text-accent">
+                        <h3 className="mt-2 text-lg font-bold leading-snug transition-colors group-hover:text-accent">
                           {p.name}
                         </h3>
                         {p.location && (
-                          <p className="mt-auto flex items-center gap-1.5 pt-4 text-sm text-muted-foreground">
-                            <MapPin className="size-3.5 shrink-0 text-accent" />
-                            <span className="truncate">{p.location}</span>
+                          <p className="mt-auto flex items-start gap-1.5 pt-4 text-sm text-muted-foreground">
+                            <MapPin className="mt-0.5 size-3.5 shrink-0 text-accent" />
+                            <span>{p.location}</span>
                           </p>
                         )}
                       </CardContent>

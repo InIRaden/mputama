@@ -63,8 +63,8 @@ export function Header() {
       {showTopBar && (
         <div className="hidden border-b border-white/10 bg-primary text-primary-foreground md:block">
           <div className="container-page">
-            <div className="flex h-9 items-center justify-between gap-4 text-xs">
-              <div className="flex min-w-0 items-center gap-5">
+            <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-6 gap-y-1.5 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
                 {settings.contact_phone && (
                   <a
                     href={`tel:${settings.contact_phone}`}
@@ -85,9 +85,9 @@ export function Header() {
                 )}
               </div>
               {settings.contact_address && (
-                <span className="inline-flex min-w-0 items-center gap-1.5 text-primary-foreground/80">
-                  <MapPin className="size-3.5 shrink-0 text-accent" />
-                  <span className="truncate max-w-md">{settings.contact_address}</span>
+                <span className="inline-flex items-start gap-1.5 text-primary-foreground/85">
+                  <MapPin className="mt-0.5 size-3.5 shrink-0 text-accent" />
+                  <span className="leading-snug">{settings.contact_address}</span>
                 </span>
               )}
             </div>
@@ -97,9 +97,9 @@ export function Header() {
 
       {/* Main Navigation */}
       <div className="container-page">
-        <div className="flex h-16 items-center justify-between gap-4 lg:h-[4.5rem]">
+        <div className="flex min-h-16 items-center justify-between gap-3 py-2 lg:min-h-[4.75rem]">
           {/* Brand Logo */}
-          <Link to="/" className="group flex min-w-0 shrink-0 items-center gap-3">
+          <Link to="/" className="group flex shrink-0 items-center gap-3">
             {logoUrl ? (
               <img
                 src={logoUrl}
@@ -111,12 +111,12 @@ export function Header() {
                 M
               </span>
             )}
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="truncate text-sm font-bold tracking-tight text-foreground sm:text-base">
+            <span className="flex flex-col leading-tight">
+              <span className="text-sm font-bold tracking-tight text-foreground sm:text-base">
                 {settings.company_name}
               </span>
               {settings.company_tagline && (
-                <span className="hidden max-w-[230px] truncate text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground sm:block xl:max-w-[280px]">
+                <span className="mt-0.5 hidden max-w-[260px] text-[10px] font-medium uppercase leading-snug tracking-[0.12em] text-muted-foreground sm:block lg:max-w-[240px] xl:max-w-[320px]">
                   {settings.company_tagline}
                 </span>
               )}
@@ -209,7 +209,7 @@ export function Header() {
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`relative rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                    className={`relative rounded-md px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors xl:px-3 ${
                       active
                         ? "text-foreground"
                         : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
@@ -217,7 +217,7 @@ export function Header() {
                   >
                     {item.label}
                     {active && (
-                      <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-accent" />
+                      <span className="absolute inset-x-2.5 -bottom-px h-0.5 rounded-full bg-accent xl:inset-x-3" />
                     )}
                   </Link>
                 );
@@ -272,11 +272,11 @@ export function Header() {
                       </span>
                     )}
                     <div className="min-w-0">
-                      <span className="block truncate text-sm font-bold tracking-tight text-foreground">
+                      <span className="block text-sm font-bold tracking-tight text-foreground">
                         {settings.company_name}
                       </span>
                       {settings.company_tagline && (
-                        <p className="truncate text-xs text-muted-foreground">
+                        <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
                           {settings.company_tagline}
                         </p>
                       )}
