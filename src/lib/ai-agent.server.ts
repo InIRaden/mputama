@@ -1186,98 +1186,132 @@ export async function runAiTurnServer(
   const generatedAssets: AiGeneratedAsset[] = [];
 
   if (imageRequests.length > 0) {
-    const settled = await Promise.allSettled(
-      imageRequests.map((req) =>
-        generateImageServer(supabase, userId, {
-          provider: activeProvider,
-          prompt: req.prompt,
-          aspectRatio: req.aspectRatio,
-          targetField: req.targetSettingKey || req.targetOperationSlug,
-        }),
-      ),
-    );
-
-    settled.forEach((outcome, idx) => {
-      const req = imageRequests[idx];
-      if (outcome.status === "fulfilled") {
-        const asset = outcome.value;
-        generatedAssets.push(asset);
-
-        // 1. Wire into matching operation by slug/title if specified
-        let wired = false;
-        if (req.targetOperationSlug) {
-          const targetSlug = slugifyText(req.targetOperationSlug);
-          const matchOp = operations.find((op) => {
-            const opSlug = slugifyText(
-              String(op.payload.slug || op.payload.title || op.payload.name || ""),
-            );
-            return (
-              opSlug === targetSlug || opSlug.includes(targetSlug) || targetSlug.includes(opSlug)
-            );
+    let serverImageQuotaBlocked = false;
+    for (const req of imageRequests) {
+      let asset: AiGeneratedAsset | null = null;
+      if (!serverImageQuotaBlocked) {
+        try {
+          asset = await generateImageServer(supabase, userId, {
+            provider: activeProvider,
+            prompt: req.prompt,
+            aspectRatio: req.aspectRatio,
+            targetField: req.targetSettingKey || req.targetOperationSlug,
           });
-          if (matchOp && matchOp.kind.startsWith("upsert_")) {
-            matchOp.payload.image_url = asset.publicUrl;
-            matchOp.diffs.push({
-              label: "image_url",
-              before: "(otomatis dari AI)",
-              after: asset.publicUrl,
-            });
-            wired = true;
+          if (asset.status === "client_fallback") {
+            serverImageQuotaBlocked = true;
           }
-        }
-
-        // 2. Wire into matching site_settings operation if targetSettingKey is specified
-        if (!wired && req.targetSettingKey) {
-          const settingOp = operations.find((op) => op.kind === "update_site_settings");
-          if (
-            settingOp &&
-            settingOp.payload.settings &&
-            typeof settingOp.payload.settings === "object"
-          ) {
-            (settingOp.payload.settings as Record<string, Json>)[req.targetSettingKey] =
-              asset.publicUrl;
-            settingOp.diffs.push({
-              label: req.targetSettingKey,
-              before: "(otomatis dari AI)",
-              after: asset.publicUrl,
-            });
-            wired = true;
-          }
-        }
-
-        // 3. Fallback: match by label keywords against any project/service/article/banner missing image_url
-        if (!wired) {
-          const labelWords = slugifyText(req.label)
-            .split("-")
-            .filter((w) => w.length > 3);
-          const fallbackOp = operations.find(
-            (op) =>
-              (op.kind === "upsert_project" ||
-                op.kind === "upsert_service" ||
-                op.kind === "upsert_article" ||
-                op.kind === "upsert_banner") &&
-              !op.payload.image_url &&
-              (labelWords.length === 0 ||
-                labelWords.some((w) =>
-                  slugifyText(
-                    `${op.title} ${String(op.payload.name || op.payload.title || op.payload.slug || "")}`,
-                  ).includes(w),
-                )),
-          );
-          if (fallbackOp) {
-            fallbackOp.payload.image_url = asset.publicUrl;
-            fallbackOp.diffs.push({
-              label: "image_url",
-              before: "(otomatis dari AI)",
-              after: asset.publicUrl,
-            });
-          }
+        } catch {
+          remainingMediaRequests.push(req);
+          continue;
         }
       } else {
-        // Keep failed image request as retryable button in change plan
-        remainingMediaRequests.push(req);
+        // Already know server IP/quota is rate-limited; build client_fallback URL directly in <1ms
+        const ratio = req.aspectRatio ?? "16:9";
+        const dims =
+          ratio === "1:1"
+            ? { w: 1024, h: 1024 }
+            : ratio === "4:3"
+              ? { w: 1200, h: 900 }
+              : ratio === "9:16"
+                ? { w: 720, h: 1280 }
+                : { w: 1280, h: 720 };
+        const cleanPrompt = encodeURIComponent(
+          `${req.prompt.slice(0, 180)}, editorial corporate photography, crisp focus, high quality`,
+        );
+        const seed = Math.floor(Math.random() * 999999);
+        asset = {
+          id: `asset-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          kind: "image",
+          prompt: req.prompt,
+          publicUrl: "",
+          provider: activeProvider,
+          model: "pollinations-flux",
+          aspectRatio: ratio,
+          status: "client_fallback",
+          fallbackUrl: `https://image.pollinations.ai/prompt/${cleanPrompt}?width=${dims.w}&height=${dims.h}&seed=${seed}&nologo=true`,
+          targetField: req.targetSettingKey || req.targetOperationSlug,
+          createdAt: new Date().toISOString(),
+        };
       }
-    });
+
+      if (!asset) continue;
+      generatedAssets.push(asset);
+
+      if (asset.status !== "ready" || !asset.publicUrl) {
+        continue;
+      }
+
+      // 1. Wire into matching operation by slug/title if specified
+      let wired = false;
+      if (req.targetOperationSlug) {
+        const targetSlug = slugifyText(req.targetOperationSlug);
+        const matchOp = operations.find((op) => {
+          const opSlug = slugifyText(
+            String(op.payload.slug || op.payload.title || op.payload.name || ""),
+          );
+          return (
+            opSlug === targetSlug || opSlug.includes(targetSlug) || targetSlug.includes(opSlug)
+          );
+        });
+        if (matchOp && matchOp.kind.startsWith("upsert_")) {
+          matchOp.payload.image_url = asset.publicUrl;
+          matchOp.diffs.push({
+            label: "image_url",
+            before: "(otomatis dari AI)",
+            after: asset.publicUrl,
+          });
+          wired = true;
+        }
+      }
+
+      // 2. Wire into matching site_settings operation if targetSettingKey is specified
+      if (!wired && req.targetSettingKey) {
+        const settingOp = operations.find((op) => op.kind === "update_site_settings");
+        if (
+          settingOp &&
+          settingOp.payload.settings &&
+          typeof settingOp.payload.settings === "object"
+        ) {
+          (settingOp.payload.settings as Record<string, Json>)[req.targetSettingKey] =
+            asset.publicUrl;
+          settingOp.diffs.push({
+            label: req.targetSettingKey,
+            before: "(otomatis dari AI)",
+            after: asset.publicUrl,
+          });
+          wired = true;
+        }
+      }
+
+      // 3. Fallback: match by label keywords against any project/service/article/banner missing image_url
+      if (!wired) {
+        const labelWords = slugifyText(req.label)
+          .split("-")
+          .filter((w) => w.length > 3);
+        const fallbackOp = operations.find(
+          (op) =>
+            (op.kind === "upsert_project" ||
+              op.kind === "upsert_service" ||
+              op.kind === "upsert_article" ||
+              op.kind === "upsert_banner") &&
+            !op.payload.image_url &&
+            (labelWords.length === 0 ||
+              labelWords.some((w) =>
+                slugifyText(
+                  `${op.title} ${String(op.payload.name || op.payload.title || op.payload.slug || "")}`,
+                ).includes(w),
+              )),
+        );
+        if (fallbackOp) {
+          fallbackOp.payload.image_url = asset.publicUrl;
+          fallbackOp.diffs.push({
+            label: "image_url",
+            before: "(otomatis dari AI)",
+            after: asset.publicUrl,
+          });
+        }
+      }
+    }
   }
 
   const changePlan: AiChangePlan | null =
@@ -1384,38 +1418,158 @@ export async function generateImageServer(
   let mimeType = "image/png";
   let usedModel = model;
 
-  const tryPollinationsImage = async (): Promise<boolean> => {
-    const dims =
-      aspectRatio === "1:1"
-        ? { w: 1024, h: 1024 }
-        : aspectRatio === "4:3"
-          ? { w: 1200, h: 900 }
-          : aspectRatio === "9:16"
-            ? { w: 720, h: 1280 }
-            : { w: 1280, h: 720 };
-    const cleanPrompt = encodeURIComponent(
-      `${input.prompt}, editorial corporate photography, crisp focus, high quality`,
-    );
-    const seed = Math.floor(Math.random() * 999999);
-    const url = `https://image.pollinations.ai/prompt/${cleanPrompt}?width=${dims.w}&height=${dims.h}&seed=${seed}&nologo=true`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
-    if (res.ok) {
-      const ct = res.headers.get("content-type")?.split(";")[0] || "image/jpeg";
-      if (ct.startsWith("image/")) {
-        const buf = Buffer.from(await res.arrayBuffer());
-        if (buf.byteLength > 2000) {
-          imageBuffer = buf;
-          mimeType = ct;
-          usedModel = "pollinations-flux";
-          return true;
+  // Quickly refine Indonesian/long prompts to concise English visual prompt using active Gemini Flash Lite
+  let visualPrompt = input.prompt.trim();
+  if (credentials.gemini.apiKey && visualPrompt.length > 0) {
+    try {
+      const refRes = await fetch(
+        `${credentials.gemini.baseUrl.replace(/\/$/, "")}/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(credentials.gemini.apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  {
+                    text: `Translate and refine this image request into a single concise English photorealistic image generation prompt (max 28 words, no quotes, no text overlays): ${visualPrompt}`,
+                  },
+                ],
+              },
+            ],
+          }),
+          signal: AbortSignal.timeout(8000),
+        },
+      );
+      if (refRes.ok) {
+        const refJson = (await refRes.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const refined = refJson.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text ?? "")
+          .join("")
+          .replace(/["*\n]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (refined && refined.length >= 8) {
+          visualPrompt = refined.slice(0, 200);
         }
       }
+    } catch {
+      // keep original prompt
+    }
+  }
+
+  const dims =
+    aspectRatio === "1:1"
+      ? { w: 1024, h: 1024 }
+      : aspectRatio === "4:3"
+        ? { w: 1200, h: 900 }
+        : aspectRatio === "9:16"
+          ? { w: 720, h: 1280 }
+          : { w: 1280, h: 720 };
+
+  const buildPollinationsPublicUrl = () => {
+    const cleanPrompt = encodeURIComponent(
+      `${visualPrompt.slice(0, 180)}, editorial corporate photography, crisp focus, high quality`,
+    );
+    const seed = Math.floor(Math.random() * 999999);
+    return `https://image.pollinations.ai/prompt/${cleanPrompt}?width=${dims.w}&height=${dims.h}&seed=${seed}&nologo=true`;
+  };
+
+  const tryKeyedFallbacks = async (): Promise<boolean> => {
+    // Optional Hugging Face Inference API (free FLUX.1-schnell if HF_TOKEN is configured)
+    const hfToken = readDotEnvFallback("HF_TOKEN") || readDotEnvFallback("HUGGINGFACE_API_KEY");
+    if (hfToken) {
+      try {
+        const res = await fetch(
+          "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${hfToken}`,
+            },
+            body: JSON.stringify({ inputs: visualPrompt }),
+            signal: AbortSignal.timeout(25000),
+          },
+        );
+        if (res.ok) {
+          const ct = res.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+          if (ct.startsWith("image/")) {
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.byteLength > 2000) {
+              imageBuffer = buf;
+              mimeType = ct;
+              usedModel = "flux-1-schnell";
+              return true;
+            }
+          }
+        }
+      } catch {
+        // continue
+      }
+    }
+
+    // Optional Pollinations API key (no IP cooldown)
+    const pollKey = readDotEnvFallback("POLLINATIONS_API_KEY");
+    if (pollKey) {
+      try {
+        const cleanPrompt = encodeURIComponent(visualPrompt.slice(0, 200));
+        const res = await fetch(
+          `https://gen.pollinations.ai/image/${cleanPrompt}?width=${dims.w}&height=${dims.h}&model=flux&nologo=true`,
+          {
+            headers: { Authorization: `Bearer ${pollKey}` },
+            signal: AbortSignal.timeout(25000),
+          },
+        );
+        if (res.ok) {
+          const ct = res.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+          if (ct.startsWith("image/")) {
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.byteLength > 2000) {
+              imageBuffer = buf;
+              mimeType = ct;
+              usedModel = "pollinations-flux";
+              return true;
+            }
+          }
+        }
+      } catch {
+        // continue
+      }
+    }
+
+    return false;
+  };
+
+  const tryPollinationsServerImage = async (): Promise<boolean> => {
+    try {
+      const url = buildPollinationsPublicUrl();
+      const res = await fetch(url, { signal: AbortSignal.timeout(14000) });
+      if (res.ok) {
+        const ct = res.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+        if (ct.startsWith("image/")) {
+          const buf = Buffer.from(await res.arrayBuffer());
+          if (buf.byteLength > 2000) {
+            imageBuffer = buf;
+            mimeType = ct;
+            usedModel = "pollinations-flux";
+            return true;
+          }
+        }
+      }
+    } catch {
+      // Vercel shared IP may hit 402 FREE_LIMIT or timeout; client fallback will handle it
     }
     return false;
   };
 
   if (model === "pollinations-flux") {
-    await tryPollinationsImage();
+    if (!(await tryKeyedFallbacks())) {
+      await tryPollinationsServerImage();
+    }
   } else if (chosenProvider === "gemini" && cred.apiKey) {
     const base = cred.baseUrl.replace(/\/$/, "");
     const geminiImgCandidates = Array.from(
@@ -1563,15 +1717,29 @@ export async function generateImageServer(
     }
   }
 
-  // Automatic free fallback when paid image quota is exhausted or unavailable
+  // Automatic fallbacks when paid image quota is exhausted or unavailable
   if (!imageBuffer) {
-    await tryPollinationsImage();
+    if (!(await tryKeyedFallbacks())) {
+      await tryPollinationsServerImage();
+    }
   }
 
+  // If server-side providers & Vercel shared IP hit quota/rate-limit (429/402),
+  // hand off to browser-IP direct fetch + Supabase Storage upload so it still works cleanly!
   if (!imageBuffer) {
-    throw new Error(
-      "Gagal membuat gambar dari provider utama maupun fallback. Coba ulangi beberapa saat lagi.",
-    );
+    return {
+      id: `asset-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      kind: "image",
+      prompt: input.prompt,
+      publicUrl: "",
+      provider: chosenProvider,
+      model: "pollinations-flux",
+      aspectRatio,
+      status: "client_fallback",
+      fallbackUrl: buildPollinationsPublicUrl(),
+      targetField: input.targetField,
+      createdAt: new Date().toISOString(),
+    };
   }
 
   const ext = mimeType.includes("webp") ? "webp" : mimeType.includes("jpeg") ? "jpg" : "png";

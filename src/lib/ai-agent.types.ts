@@ -41,8 +41,9 @@ export type AiGeneratedAsset = {
   provider: AiProviderId;
   model: string;
   aspectRatio?: string;
-  status: "ready" | "generating" | "failed";
+  status: "ready" | "generating" | "client_fallback" | "failed";
   operationName?: string;
+  fallbackUrl?: string;
   error?: string;
   targetField?: string;
   createdAt: string;

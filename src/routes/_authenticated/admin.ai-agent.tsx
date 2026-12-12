@@ -32,6 +32,8 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { slugify, uploadMedia } from "@/lib/admin-api";
+import type { Json } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -447,6 +449,184 @@ function AiAgentStudioPage() {
     setTimeout(() => void tick(), 6000);
   };
 
+  // Resolve client_fallback images directly from browser IP (bypasses Vercel shared IP rate limits)
+  // and upload straight to Supabase Storage media bucket, wiring URLs into matching change plan ops.
+  const resolveClientFallbackImages = async (
+    sessionId: string,
+    messageId: string,
+    pendingAssets: AiGeneratedAsset[],
+    initialChangePlan: AiChatMessage["changePlan"],
+    taskId?: string,
+  ) => {
+    const fallbackList = pendingAssets.filter(
+      (a) => a.status === "client_fallback" && Boolean(a.fallbackUrl),
+    );
+    if (fallbackList.length === 0) return;
+
+    const workingPlan = initialChangePlan
+      ? {
+          ...initialChangePlan,
+          operations: initialChangePlan.operations.map((op) => ({
+            ...op,
+            payload: { ...op.payload },
+            diffs: [...op.diffs],
+          })),
+        }
+      : null;
+
+    const patchMessageAsset = async (assetId: string, nextAsset: AiGeneratedAsset) => {
+      let nextAssetsSnapshot: AiGeneratedAsset[] = [];
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== messageId) return m;
+          const updatedAssets = (m.generatedAssets ?? []).map((a) =>
+            a.id === assetId ? nextAsset : a,
+          );
+          nextAssetsSnapshot = updatedAssets;
+          return {
+            ...m,
+            generatedAssets: updatedAssets,
+            changePlan: workingPlan ?? m.changePlan,
+          };
+        }),
+      );
+      if (nextAssetsSnapshot.length > 0) {
+        await updateChatMessage(sessionId, messageId, {
+          generatedAssets: nextAssetsSnapshot,
+          ...(workingPlan ? { changePlan: workingPlan } : {}),
+        });
+      }
+    };
+
+    const fetchWithRetry = async (asset: AiGeneratedAsset, maxRetries = 2): Promise<Blob> => {
+      for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+        const res = await fetch(asset.fallbackUrl!, { mode: "cors" });
+        const ct = res.headers.get("content-type") || "";
+        if (res.ok && ct.startsWith("image/")) {
+          const blob = await res.blob();
+          if (blob.size > 2000) return blob;
+        }
+        if (res.status === 402 || res.status === 429) {
+          const errBody = await res.text().catch(() => "");
+          const retryMatch = errBody.match(/retry after\s+(\d+)\s*s/i);
+          const waitSec = retryMatch ? Math.min(50, Number(retryMatch[1]) + 2) : 20;
+          if (attempt < maxRetries) {
+            const waitMsg = `Antrean server gambar gratis sedang cooldown ${waitSec} detik, otomatis mencoba ulang…`;
+            if (taskId) updateTask(taskId, { detail: waitMsg });
+            await patchMessageAsset(asset.id, { ...asset, error: waitMsg });
+            await new Promise((r) => setTimeout(r, waitSec * 1000));
+            continue;
+          }
+          throw new Error(
+            `Batas antrean gambar gratis tercapai (coba lagi dalam ${waitSec} detik) — atau aktifkan billing Gemini / isi saldo OpenRouter / OpenAI untuk generate instan tanpa jeda.`,
+          );
+        }
+        throw new Error(`Server gambar mengembalikan status ${res.status}.`);
+      }
+      throw new Error("Gagal mengambil hasil gambar.");
+    };
+
+    let succeeded = 0;
+    for (const asset of fallbackList) {
+      try {
+        if (taskId) {
+          updateTask(taskId, { detail: `Membuat gambar AI: ${asset.prompt.slice(0, 50)}…` });
+        }
+        const blob = await fetchWithRetry(asset);
+        const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
+        const fileName = `ai-${slugify(asset.prompt).slice(0, 36) || "visual"}-${Date.now()}.${ext}`;
+        const file = new File([blob], fileName, { type: blob.type || "image/jpeg" });
+        const uploaded = await uploadMedia(file, "gallery");
+
+        const readyAsset: AiGeneratedAsset = {
+          ...asset,
+          publicUrl: uploaded.public_url,
+          mediaId: uploaded.id,
+          status: "ready",
+          error: undefined,
+        };
+
+        // Wire uploaded image URL into matching change plan operation if present
+        if (workingPlan) {
+          const targetSlug = asset.targetField ? slugify(asset.targetField) : "";
+          const matchOp =
+            workingPlan.operations.find((op) => {
+              if (!op.kind.startsWith("upsert_")) return false;
+              const opSlug = slugify(
+                String(op.payload.slug || op.payload.title || op.payload.name || ""),
+              );
+              return (
+                targetSlug &&
+                (opSlug === targetSlug ||
+                  opSlug.includes(targetSlug) ||
+                  targetSlug.includes(opSlug))
+              );
+            }) ??
+            workingPlan.operations.find(
+              (op) =>
+                (op.kind === "upsert_project" ||
+                  op.kind === "upsert_service" ||
+                  op.kind === "upsert_article" ||
+                  op.kind === "upsert_banner") &&
+                !op.payload.image_url,
+            );
+
+          if (matchOp) {
+            matchOp.payload.image_url = uploaded.public_url;
+            matchOp.diffs.push({
+              label: "image_url",
+              before: "(otomatis dari AI)",
+              after: uploaded.public_url,
+            });
+          } else if (asset.targetField) {
+            const settingOp = workingPlan.operations.find(
+              (op) => op.kind === "update_site_settings",
+            );
+            if (
+              settingOp &&
+              settingOp.payload.settings &&
+              typeof settingOp.payload.settings === "object"
+            ) {
+              (settingOp.payload.settings as Record<string, Json>)[asset.targetField] =
+                uploaded.public_url;
+              settingOp.diffs.push({
+                label: asset.targetField,
+                before: "(otomatis dari AI)",
+                after: uploaded.public_url,
+              });
+            }
+          }
+        }
+
+        await patchMessageAsset(asset.id, readyAsset);
+        succeeded += 1;
+        queryClient.invalidateQueries({ queryKey: ["admin", "media"] });
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : "Gagal membuat gambar AI";
+        await patchMessageAsset(asset.id, {
+          ...asset,
+          status: "failed",
+          error: errMsg,
+        });
+      }
+    }
+
+    if (taskId) {
+      if (succeeded > 0) {
+        updateTask(taskId, {
+          status: "done",
+          detail: `${succeeded} gambar AI berhasil dibuat & disimpan ke Media Library`,
+        });
+        toast.success(`${succeeded} gambar AI siap dan tersimpan di Media Library!`);
+      } else {
+        updateTask(taskId, {
+          status: "error",
+          detail: "Antrean gambar gratis sedang sibuk, klik Coba Lagi pada kartu gambar",
+        });
+      }
+    }
+  };
+
   // Run image or video generation (can be triggered directly from composer OR from AI plan mediaRequests!)
   const runMediaGeneration = async (
     kind: "image" | "video",
@@ -480,20 +660,30 @@ function AiAgentStudioPage() {
           },
         });
 
-        await appendMessage({
+        const savedMsg = await appendMessage({
           id: `local-msg-${crypto.randomUUID()}`,
           sessionId: targetSessionId,
           role: "assistant",
-          content: `Gambar berhasil dibuat menggunakan ${asset.model} dan disimpan otomatis ke Media Library. Anda dapat langsung memasangnya ke Hero atau halaman Tentang Kami dengan satu klik di bawah.`,
+          content:
+            asset.status === "client_fallback"
+              ? `Sedang merender gambar AI menggunakan ${asset.model} dan menyimpannya ke Media Library…`
+              : `Gambar berhasil dibuat menggunakan ${asset.model} dan disimpan otomatis ke Media Library. Anda dapat langsung memasangnya ke Hero atau halaman Tentang Kami dengan satu klik di bawah.`,
           provider: asset.provider,
           model: asset.model,
           generatedAssets: [asset],
           createdAt: new Date().toISOString(),
         });
 
-        updateTask(taskId, { status: "done", detail: "Gambar siap & tersimpan di Media Library" });
-        toast.success("Gambar AI berhasil dibuat!");
-        queryClient.invalidateQueries({ queryKey: ["admin", "media"] });
+        if (asset.status === "client_fallback") {
+          void resolveClientFallbackImages(targetSessionId, savedMsg.id, [asset], null, taskId);
+        } else {
+          updateTask(taskId, {
+            status: "done",
+            detail: "Gambar siap & tersimpan di Media Library",
+          });
+          toast.success("Gambar AI berhasil dibuat!");
+          queryClient.invalidateQueries({ queryKey: ["admin", "media"] });
+        }
       } else {
         const startedAsset = await startAiVideoGeneration({
           data: {
@@ -605,7 +795,7 @@ function AiAgentStudioPage() {
         },
       });
 
-      await appendMessage({
+      const savedAssistantMsg = await appendMessage({
         id: `local-msg-${crypto.randomUUID()}`,
         sessionId,
         role: "assistant",
@@ -616,6 +806,26 @@ function AiAgentStudioPage() {
         generatedAssets: result.generatedAssets ?? [],
         createdAt: new Date().toISOString(),
       });
+
+      const pendingClientImages = (result.generatedAssets ?? []).filter(
+        (a) => a.status === "client_fallback" && Boolean(a.fallbackUrl),
+      );
+      if (pendingClientImages.length > 0) {
+        const imgTaskId = addTask({
+          id: `task-${crypto.randomUUID()}`,
+          type: "image",
+          title: `Generate ${pendingClientImages.length} Gambar AI`,
+          status: "running",
+          detail: "Merender gambar dan mengunggah ke Media Library…",
+        });
+        void resolveClientFallbackImages(
+          sessionId,
+          savedAssistantMsg.id,
+          pendingClientImages,
+          result.changePlan,
+          imgTaskId,
+        );
+      }
 
       updateTask(taskId, {
         status: "done",
@@ -1325,6 +1535,50 @@ function AiAgentStudioPage() {
                             key={asset.id}
                             asset={asset}
                             onApplyAssetToSite={handleQuickApplyAsset}
+                            onRetryAsset={(failedAsset) => {
+                              if (failedAsset.fallbackUrl) {
+                                const retryTaskId = addTask({
+                                  id: `task-${crypto.randomUUID()}`,
+                                  type: "image",
+                                  title: "Ulangi Generate Gambar AI",
+                                  status: "running",
+                                  detail: failedAsset.prompt.slice(0, 60),
+                                });
+                                const resetAsset: AiGeneratedAsset = {
+                                  ...failedAsset,
+                                  status: "client_fallback",
+                                  error: undefined,
+                                };
+                                setMessages((prev) =>
+                                  prev.map((m) =>
+                                    m.id === msg.id
+                                      ? {
+                                          ...m,
+                                          generatedAssets: (m.generatedAssets ?? []).map((a) =>
+                                            a.id === failedAsset.id ? resetAsset : a,
+                                          ),
+                                        }
+                                      : m,
+                                  ),
+                                );
+                                void resolveClientFallbackImages(
+                                  msg.sessionId,
+                                  msg.id,
+                                  [resetAsset],
+                                  msg.changePlan ?? null,
+                                  retryTaskId,
+                                );
+                              } else {
+                                void runMediaGeneration(
+                                  failedAsset.kind,
+                                  failedAsset.prompt,
+                                  (failedAsset.aspectRatio as "16:9" | "4:3" | "1:1" | "9:16") ||
+                                    "16:9",
+                                  msg.sessionId,
+                                  failedAsset.targetField,
+                                );
+                              }
+                            }}
                           />
                         ))}
 

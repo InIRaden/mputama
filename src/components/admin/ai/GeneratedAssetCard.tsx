@@ -4,6 +4,7 @@ import {
   Film,
   Image as ImageIcon,
   Loader2,
+  RefreshCw,
   Sparkles,
   AlertCircle,
 } from "lucide-react";
@@ -18,9 +19,11 @@ type Props = {
     asset: AiGeneratedAsset,
     targetKey: "hero_image_url" | "hero_video_url" | "about_image_url",
   ) => void;
+  onRetryAsset?: (asset: AiGeneratedAsset) => void;
 };
 
-export function GeneratedAssetCard({ asset, onApplyAssetToSite }: Props) {
+export function GeneratedAssetCard({ asset, onApplyAssetToSite, onRetryAsset }: Props) {
+  const isPending = asset.status === "generating" || asset.status === "client_fallback";
   return (
     <div className="mt-3 overflow-hidden rounded-xl border border-border bg-background shadow-xs">
       <div className="flex items-center justify-between gap-2 border-b bg-surface px-3.5 py-2.5">
@@ -35,7 +38,7 @@ export function GeneratedAssetCard({ asset, onApplyAssetToSite }: Props) {
             {asset.model}
           </Badge>
         </div>
-        {asset.status === "generating" ? (
+        {isPending ? (
           <Badge
             variant="outline"
             className="border-amber-300 bg-amber-50 text-amber-700 text-[10px]"
@@ -52,20 +55,34 @@ export function GeneratedAssetCard({ asset, onApplyAssetToSite }: Props) {
       </div>
 
       <div className="p-3.5">
-        {asset.status === "generating" ? (
+        {isPending ? (
           <div className="flex flex-col items-center justify-center rounded-lg border border-dashed bg-muted/30 py-10 text-center">
             <Loader2 className="size-8 animate-spin text-accent" />
             <p className="mt-3 text-sm font-medium text-foreground">
               Sedang membuat {asset.kind === "video" ? "video" : "gambar"} di latar belakang…
             </p>
             <p className="mt-1 max-w-md text-xs text-muted-foreground">
-              Anda tetap bisa mengirim perintah lain (multitasking) sambil menunggu hasil selesai.
+              {asset.error ||
+                "Anda tetap bisa mengirim perintah lain (multitasking) sambil menunggu hasil selesai."}
             </p>
           </div>
         ) : asset.status === "failed" ? (
-          <div className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" />
-            <span>{asset.error || "Gagal membuat aset visual."}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              <span>{asset.error || "Gagal membuat aset visual."}</span>
+            </div>
+            {onRetryAsset && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 border-destructive/40 bg-background text-xs text-foreground"
+                onClick={() => onRetryAsset(asset)}
+              >
+                <RefreshCw className="mr-1.5 size-3" /> Coba Lagi
+              </Button>
+            )}
           </div>
         ) : asset.kind === "video" ? (
           <div className="overflow-hidden rounded-lg bg-black">
