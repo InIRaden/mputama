@@ -591,6 +591,22 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
     return (row ?? null) as ArticleRow | null;
   });
 
+function isJobStillOpen(closesAt: string | null): boolean {
+  if (!closesAt) return true;
+  const trimmed = closesAt.trim();
+  if (!trimmed) return true;
+  // Treat date-only strings or UTC midnight dates as open through the end of that day
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return new Date(`${trimmed}T23:59:59.999Z`).getTime() >= Date.now();
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return true;
+  if (parsed.getUTCHours() === 0 && parsed.getUTCMinutes() === 0 && parsed.getUTCSeconds() === 0) {
+    parsed.setUTCHours(23, 59, 59, 999);
+  }
+  return parsed.getTime() >= Date.now();
+}
+
 export const listJobs = createServerFn({ method: "GET" }).handler(async () => {
   const db = createPublicClient();
   const { data } = await db
@@ -600,9 +616,7 @@ export const listJobs = createServerFn({ method: "GET" }).handler(async () => {
     )
     .eq("status", "published")
     .order("posted_at", { ascending: false });
-  return ((data ?? []) as JobRow[]).filter(
-    (job) => !job.closes_at || new Date(job.closes_at).getTime() >= Date.now(),
-  );
+  return ((data ?? []) as JobRow[]).filter((job) => isJobStillOpen(job.closes_at));
 });
 
 export const listTestimonials = createServerFn({ method: "GET" }).handler(async () => {
@@ -823,26 +837,53 @@ export const submitJobApplication = createServerFn({ method: "POST" })
     const db = createPublicClient();
     const { data: job } = await db
       .from("jobs")
-      .select("id,status,closes_at,required_documents")
+      .select("id,title,status,closes_at,required_documents")
       .eq("id", data.job_id)
       .eq("status", "published")
       .maybeSingle();
-    if (!job || (job.closes_at && new Date(job.closes_at).getTime() < Date.now())) {
-      throw new Error("Lowongan ini sudah tidak tersedia.");
+    if (!job || !isJobStillOpen(job.closes_at)) {
+      throw new Error("Lowongan ini sudah ditutup atau tidak tersedia.");
     }
     const requiredDocuments = Array.isArray(job.required_documents)
       ? (job.required_documents as string[])
       : [];
-    const missingDocuments = requiredDocuments.filter((key) => !data.documents[key]);
+    const missingDocuments = requiredDocuments.filter((key) => {
+      if (key === "cover_letter") {
+        return !data.documents.cover_letter && !data.cover_letter;
+      }
+      return !data.documents[key];
+    });
     if (missingDocuments.length > 0) {
-      throw new Error("Dokumen wajib belum lengkap.");
+      throw new Error("Dokumen wajib belum lengkap. Pastikan semua berkas wajib sudah diunggah.");
     }
-    const payload = { ...data, cv_url: data.documents.cv || data.cv_url || null };
+    const payload = {
+      ...data,
+      cv_url: data.documents.cv || data.cv_url || null,
+      stage: "new",
+      stage_history: [
+        {
+          stage: "new",
+          changed_at: new Date().toISOString(),
+          changed_by: "Pelamar",
+          note: `Melamar posisi ${job.title}`,
+        },
+      ],
+    };
     const { error } = await db.from("applicants").insert(payload);
-    if (error) throw new Error("Gagal mengirim lamaran. Silakan coba lagi.");
-    // Note: Email notification will be triggered automatically via database trigger
+    if (error) {
+      console.error("Applicant insert failed:", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+      });
+      throw new Error(
+        process.env.NODE_ENV === "development"
+          ? `Gagal menyimpan lamaran (${error.code}): ${error.message}`
+          : "Gagal mengirim lamaran. Silakan periksa kembali data Anda dan coba lagi.",
+      );
+    }
     return {
       ok: true,
-      message: "Lamaran Anda telah terkirim. Terima kasih atas minat Anda bergabung dengan kami.",
+      message: `Lamaran Anda untuk posisi ${job.title} telah kami terima. Tim HR akan meninjau berkas Anda.`,
     };
   });

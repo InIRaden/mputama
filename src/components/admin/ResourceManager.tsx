@@ -190,14 +190,22 @@ export function ResourceManager({
     for (const f of fields) {
       let value = form[f.name];
       if (f.type === "number") value = value === "" || value == null ? null : Number(value);
+      if (f.type === "date")
+        value = typeof value === "string" && value.trim() === "" ? null : value;
       if (f.type === "tags" && typeof value === "string") {
         value = value
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean);
       }
+      if (f.type === "multiselect" && !Array.isArray(value)) {
+        value = [];
+      }
       if (f.name === "slug" && !String(value ?? "").trim() && f.fromTitle) {
         value = slugify(String(form[f.fromTitle] ?? ""));
+      }
+      if (f.type === "richtext" || f.type === "textarea" || f.type === "text") {
+        if (value == null && f.required) value = "";
       }
       payload[f.name] = value ?? (f.type === "switch" ? false : null);
     }

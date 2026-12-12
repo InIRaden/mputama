@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -14,8 +14,8 @@ interface DocumentUploaderProps {
   required?: boolean;
   accept?: string;
   maxSize?: number; // in MB
-  value?: string; // existing file URL
-  onChange: (url: string) => void;
+  value?: string; // stored path
+  onChange: (path: string) => void;
 }
 
 export function DocumentUploader({
@@ -23,48 +23,57 @@ export function DocumentUploader({
   label,
   description,
   required = false,
-  accept = ".pdf,.doc,.docx",
-  maxSize = 5, // 5MB default
+  accept = ".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp",
+  maxSize = 10,
   value,
   onChange,
 }: DocumentUploaderProps) {
   const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState(0);
   const [fileName, setFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!value) {
+      setFileName(null);
+      setError(null);
+    }
+  }, [value]);
+
   const uploadFile = async (file: File) => {
     try {
       setUploading(true);
-      setProgress(0);
+      setProgress(10);
       setError(null);
 
-      // Validate file size
       const fileSizeMB = file.size / (1024 * 1024);
       if (fileSizeMB > maxSize) {
         throw new Error(`Ukuran file maksimal ${maxSize}MB. File Anda: ${fileSizeMB.toFixed(2)}MB`);
       }
 
-      // Validate file type
-      const fileExt = file.name.split(".").pop()?.toLowerCase();
-      const allowedExts = accept.split(",").map((ext) => ext.trim().replace(".", ""));
-      if (fileExt && !allowedExts.includes(fileExt)) {
-        throw new Error(`Tipe file tidak didukung. Hanya ${allowedExts.join(", ").toUpperCase()}`);
+      const fileExt = file.name.split(".").pop()?.toLowerCase() ?? "";
+      const allowedExts = accept
+        .split(",")
+        .map((ext) => ext.trim().replace(/^\./, "").toLowerCase())
+        .filter(Boolean);
+      if (!fileExt || !allowedExts.includes(fileExt)) {
+        throw new Error(
+          `Tipe file tidak didukung. Gunakan: ${allowedExts.join(", ").toUpperCase()}`,
+        );
       }
 
-      // Generate unique file path
       const sanitizedDocType = documentType.replace(/[^a-z0-9]/gi, "_");
       const filePath = `applications/${crypto.randomUUID()}/${sanitizedDocType}.${fileExt}`;
 
-      // Simulate progress
       const progressInterval = setInterval(() => {
-        setProgress((prev) => Math.min(prev + 10, 90));
-      }, 200);
+        setProgress((prev) => Math.min(prev + 12, 88));
+      }, 180);
 
-      // Upload to Supabase Storage
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from("documents")
         .upload(filePath, file, {
+          contentType: file.type || undefined,
           cacheControl: "3600",
           upsert: false,
         });
@@ -72,32 +81,27 @@ export function DocumentUploader({
       clearInterval(progressInterval);
 
       if (uploadError) {
-        console.error("Upload error:", uploadError);
-        throw new Error(uploadError.message || "Gagal upload file");
+        console.error("Document upload error:", uploadError);
+        throw new Error(uploadError.message || "Gagal mengunggah berkas ke server");
       }
 
       setProgress(100);
       setFileName(file.name);
       onChange(uploadData.path);
-
-      toast.success(`${file.name} berhasil diupload`);
-    } catch (error) {
-      console.error("Upload error:", error);
-      const errorMessage = error instanceof Error ? error.message : "Gagal upload file";
+      toast.success(`${file.name} berhasil diunggah`);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Gagal mengunggah file";
       setError(errorMessage);
       toast.error(errorMessage);
     } finally {
       setUploading(false);
-      setTimeout(() => setProgress(0), 1000);
+      setTimeout(() => setProgress(0), 900);
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      uploadFile(file);
-    }
-    // Reset input untuk allow upload file yang sama lagi
+    if (file) void uploadFile(file);
     e.target.value = "";
   };
 
@@ -105,69 +109,86 @@ export function DocumentUploader({
     setFileName(null);
     setError(null);
     onChange("");
-    toast.success("File dihapus");
+    toast.success("Berkas dihapus");
   };
 
-  const hasFile = value || fileName;
+  const hasFile = Boolean(value);
+  const inputId = `doc-upload-${documentType}`;
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={documentType} className="flex items-center gap-2">
+      <Label htmlFor={inputId} className="flex items-center gap-1.5 text-sm font-medium">
         {label}
         {required && <span className="text-destructive">*</span>}
       </Label>
-      {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      {description && <p className="text-xs text-muted-foreground">{description}</p>}
 
       {error && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error}</AlertDescription>
+        <Alert variant="destructive" className="py-2.5">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="text-xs">{error}</AlertDescription>
         </Alert>
       )}
 
-      <div className="space-y-3">
+      <div className="space-y-2">
         {!hasFile ? (
-          <div className="relative">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!uploading) setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              const file = e.dataTransfer.files?.[0];
+              if (file && !uploading) void uploadFile(file);
+            }}
+          >
             <input
               type="file"
-              id={documentType}
+              id={inputId}
               accept={accept}
               onChange={handleFileChange}
               disabled={uploading}
               className="hidden"
             />
             <label
-              htmlFor={documentType}
-              className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors ${
+              htmlFor={inputId}
+              className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition-all ${
                 uploading
-                  ? "cursor-not-allowed opacity-60 border-muted"
-                  : "hover:border-accent hover:bg-accent/5 border-border"
+                  ? "cursor-not-allowed border-muted opacity-60"
+                  : dragging
+                    ? "border-accent bg-accent/10"
+                    : "border-border hover:border-accent hover:bg-accent/5"
               }`}
             >
               {uploading ? (
-                <Loader2 className="size-10 animate-spin text-accent" />
+                <Loader2 className="size-8 animate-spin text-accent" />
               ) : (
-                <Upload className="size-10 text-muted-foreground" />
+                <Upload className="size-8 text-muted-foreground" />
               )}
-              <p className="mt-2 text-sm font-medium">
-                {uploading ? "Mengupload..." : "Klik untuk upload file"}
+              <p className="mt-2 text-sm font-medium text-foreground">
+                {uploading ? "Mengunggah berkas…" : "Klik atau seret file ke sini"}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()} (maks. {maxSize}MB)
+                {accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()} · Maks. {maxSize}MB
               </p>
             </label>
           </div>
         ) : (
-          <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-4">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <div className="rounded-md bg-accent/10 p-2 flex-shrink-0">
-                <FileText className="size-5 text-accent" />
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-600/15 text-emerald-700">
+                <FileText className="size-4" />
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{fileName || "File uploaded"}</p>
-                <p className="text-xs text-muted-foreground">Berhasil diupload</p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {fileName || value?.split("/").pop() || "Berkas terunggah"}
+                </p>
+                <p className="text-xs text-emerald-700">Siap dikirim bersama lamaran</p>
               </div>
-              <CheckCircle2 className="size-5 text-green-600 flex-shrink-0" />
+              <CheckCircle2 className="size-5 shrink-0 text-emerald-600" />
             </div>
             <Button
               type="button"
@@ -175,7 +196,7 @@ export function DocumentUploader({
               size="icon"
               onClick={removeFile}
               aria-label={`Hapus ${label}`}
-              className="ml-2 hover:bg-destructive/10 hover:text-destructive flex-shrink-0"
+              className="size-8 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             >
               <X className="size-4" />
             </Button>
@@ -184,10 +205,8 @@ export function DocumentUploader({
 
         {uploading && progress > 0 && (
           <div className="space-y-1">
-            <Progress value={progress} className="h-2" />
-            <p className="text-xs text-center text-muted-foreground">
-              {progress}% - Sedang mengupload...
-            </p>
+            <Progress value={progress} className="h-1.5" />
+            <p className="text-center text-[11px] text-muted-foreground">{progress}% mengunggah…</p>
           </div>
         )}
       </div>
